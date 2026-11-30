@@ -80,9 +80,75 @@ window.setGoogleLoginEnabled = (enabled) => {
     }
 };
 
+window._anonSignInPromise = null;
+window.ensureAnonymousAuth = () => {
+    if (auth.currentUser) return Promise.resolve(auth.currentUser);
+    if (!window._anonSignInPromise) {
+        window._anonSignInPromise = auth.signInAnonymously()
+            .then(res => {
+                user = res.user || auth.currentUser;
+                return user;
+            })
+            .catch(err => {
+                console.error("[Auth] Anonymous login failed:", err);
+                throw err;
+            })
+            .finally(() => {
+                window._anonSignInPromise = null;
+            });
+    }
+    return window._anonSignInPromise;
+};
+
+// 초기 스냅샷 연쇄 수신 시 UI 재렌더링을 한 프레임으로 병합
+window._updateUITimer = null;
+window.scheduleUpdateUI = (immediate = false) => {
+    if (immediate) {
+        if (window._updateUITimer) {
+            cancelAnimationFrame(window._updateUITimer);
+            window._updateUITimer = null;
+        }
+        window.updateUI();
+        return;
+    }
+    if (window._updateUITimer) return;
+    window._updateUITimer = requestAnimationFrame(() => {
+        window._updateUITimer = null;
+        window.updateUI();
+    });
+};
+
+// 대용량 JSON 직렬화(용량 계산 및 localStorage 캐싱)를 유휴 시간으로 지연
+window._scheduleIdleTask = (fn) => {
+    if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(fn, { timeout: 1000 });
+    } else {
+        setTimeout(fn, 50);
+    }
+};
+
+window._syncPostProcess = (sizeKey, rawObj, cacheKey, cacheData) => {
+    window._scheduleIdleTask(() => {
+        try {
+            if (sizeKey && rawObj) {
+                dbSizes[sizeKey] = new Blob([JSON.stringify(rawObj)]).size;
+            }
+            if (cacheKey && cacheData !== undefined) {
+                localStorage.setItem(cacheKey, JSON.stringify(cacheData));
+            }
+        } catch(e) {}
+    });
+};
+
 window.startCloudSync = async () => {
     if (window._isCloudSyncStarted) return;
     window._isCloudSyncStarted = true;
+    if (!Array.isArray(window._cloudUnsubs)) window._cloudUnsubs = [];
+    const resetUnsubs = () => {
+        window._cloudUnsubs.forEach(fn => { try { if (typeof fn === 'function') fn(); } catch(e) {} });
+        window._cloudUnsubs = [];
+    };
+    resetUnsubs();
 
     const sUI = (t) => {
         const l=window.$('login-sync-status'), logo=window.$('login-logo-container'), mLogo=window.$('main-logo-container'), btn=window.$('btn-login');
@@ -141,13 +207,31 @@ window.startCloudSync = async () => {
     };
     try {
         sUI('loading');
-        if (!auth.currentUser) {
-            await auth.signInAnonymously();
-        }
         user = auth.currentUser;
+        if (!user) {
+            // 익명 인증 완료를 기다리지 않고 Firestore 구독을 병렬 시작 (권한 에러 시 인증 후 자동 재시도)
+            window.ensureAnonymousAuth().catch(() => {});
+        }
 
         let initDocs = new Set();
         let isAppReady = false;
+        let authRetryQueued = false;
+        const handleSyncError = (label, err, onFallback) => {
+            console.error(label + " sync error:", err);
+            if (err && err.code === 'permission-denied' && !auth.currentUser && !authRetryQueued) {
+                authRetryQueued = true;
+                window.ensureAnonymousAuth().then(() => {
+                    resetUnsubs();
+                    window._isCloudSyncStarted = false;
+                    window.startCloudSync();
+                }).catch(() => {
+                    if (onFallback) onFallback();
+                    else sUI('offline');
+                });
+                return;
+            }
+            if (onFallback) onFallback();
+        };
 
         const checkInitComplete = (docName) => {
             initDocs.add(docName);
@@ -158,7 +242,7 @@ window.startCloudSync = async () => {
             }
 
             if (isAppReady) {
-                window.updateUI();
+                window.scheduleUpdateUI();
                 return;
             }
             
@@ -168,7 +252,7 @@ window.startCloudSync = async () => {
             if(isCoreReady) {
                 isAppReady = true;
                 sUI('success');
-                window.updateUI();
+                window.scheduleUpdateUI(true);
 
                 // [신규] 구글 리다이렉트 로그인 결과 자동 감지 및 처리
                 if (window.checkGoogleRedirectResult && !sessionStorage.getItem('sonamu_user_role')) {
@@ -299,7 +383,7 @@ window.startCloudSync = async () => {
         // (오프라인에서 members=[] 로 덮어쓰이거나 '서버 연결됨'이 잘못 표시되던 문제 방지)
         const isOfflineEmpty = (s) => !!(s && s.metadata && s.metadata.fromCache && !s.exists);
 
-        docMembers.onSnapshot(snap => { 
+        window._cloudUnsubs.push(docMembers.onSnapshot(snap => { 
             if (isOfflineEmpty(snap)) return;
             if(snap.exists) { 
                 const d=snap.data(); 
@@ -309,9 +393,6 @@ window.startCloudSync = async () => {
                 luckMileageAmount = typeof d.luckMileageAmount === 'number' ? d.luckMileageAmount : 10;
                 luckMileageCount = typeof d.luckMileageCount === 'number' ? d.luckMileageCount : 2;
                 accessLog = d.accessLog || {};
-                
-                // 로컬 스토리지에 캐시 백업 (다음 접속 시 즉각 로드용)
-                try { localStorage.setItem('sonamu_cached_members', JSON.stringify(members)); } catch(e) {}
                 
                 // Ensure all members have up-to-date scores using the integrated engine
                 let needsScoreSync = false;
@@ -330,7 +411,8 @@ window.startCloudSync = async () => {
                 }
 
                 window.updateDashboardMileageInfo();
-                dbSizes.members = new Blob([JSON.stringify(snap.data())]).size; 
+                // 로컬 스토리지 캐시 백업 및 용량 계산을 유휴 시간으로 지연
+                window._syncPostProcess('members', d, 'sonamu_cached_members', members);
             } else { 
                 members=[]; deletedMembers=[]; dbSizes.members=0;
             } 
@@ -342,13 +424,11 @@ window.startCloudSync = async () => {
             } 
             checkInitComplete('members'); 
             if(document.documentElement.classList.contains('app-loaded')) {
-                window.updateUI();
+                window.scheduleUpdateUI();
             }
-        }, err => {
-            console.error("docMembers sync error:", err);
-            sUI('offline');
-        });
-        docFinance.onSnapshot(snap => { 
+        }, err => handleSyncError("docMembers", err, () => sUI('offline'))));
+        window._cloudUnsubs.push(docFinance.onSnapshot(snap => { 
+            if (isOfflineEmpty(snap)) return;
             if(snap.exists) { 
                 const d=snap.data(); 
                 transactions=d.transactions||[]; 
@@ -356,15 +436,14 @@ window.startCloudSync = async () => {
                 specialDues=d.specialDues||[]; 
                 reportNotes=d.reportNotes||{}; 
                 reportAgendas=d.reportAgendas||{}; 
-                dbSizes.finance=new Blob([JSON.stringify(d)]).size; 
-                try { localStorage.setItem('sonamu_cached_finance', JSON.stringify(transactions)); } catch(e) {}
+                window._syncPostProcess('finance', d, 'sonamu_cached_finance', transactions);
             } else { 
                 transactions=[]; deletedTransactions=[]; specialDues=[]; reportNotes={}; reportAgendas={}; dbSizes.finance=0; 
             } 
             checkInitComplete('finance'); 
-            if(document.documentElement.classList.contains('app-loaded')) window.updateUI(); 
-        }, err => console.error(err));
-        docSports.onSnapshot(async snap => {
+            if(document.documentElement.classList.contains('app-loaded')) window.scheduleUpdateUI(); 
+        }, err => handleSyncError("docFinance", err)));
+        window._cloudUnsubs.push(docSports.onSnapshot(async snap => {
             if (isOfflineEmpty(snap)) return;
             if(snap.exists) {
                 const d = snap.data();
@@ -372,7 +451,6 @@ window.startCloudSync = async () => {
                 matchHistory = d.matchHistory || [];
                 luckyWinners = d.luckyWinners || {};
                 calendarEvents = d.calendarEvents || [];
-                dbSizes.sports = new Blob([JSON.stringify(snap.data())]).size;
 
                 const td = window.getTodayString();
                 const purgeDate = new Date(); 
@@ -490,10 +568,11 @@ window.startCloudSync = async () => {
                 });
 
                 teamEvents = evts;
-                try { localStorage.setItem('sonamu_cached_sports', JSON.stringify(teamEvents)); } catch(e) {}
+                window._syncPostProcess('sports', d, 'sonamu_cached_sports', teamEvents);
 
                 // DB 업데이트 (관리자 권한 시에만 조용히 처리하여 일반 유저 접속 시 동시 쓰기 경합 방지)
-                if ((needsRollover || needsPurgeSettlement) && user && window.isNoticeAdmin()) {
+                const curAuthUser = auth.currentUser || user;
+                if ((needsRollover || needsPurgeSettlement) && curAuthUser && window.isNoticeAdmin()) {
                     if (needsPurgeSettlement) {
                         members = updatedMembers;
                         await window.saveData('members', false); // No prompt
@@ -504,26 +583,25 @@ window.startCloudSync = async () => {
                 teamEvents = []; matchHistory = []; dbSizes.sports = 0;
             }
             checkInitComplete('sports');
-            if(document.documentElement.classList.contains('app-loaded')) window.updateUI();
-        }, err => {
-            console.error("docSports sync error:", err);
+            if(document.documentElement.classList.contains('app-loaded')) window.scheduleUpdateUI();
+        }, err => handleSyncError("docSports", err, () => {
             if (initDocs.has('members')) sUI('success'); else sUI('offline');
-        });
-        docBoard.onSnapshot(async snap => {
+        })));
+        window._cloudUnsubs.push(docBoard.onSnapshot(async snap => {
+            if (isOfflineEmpty(snap)) return;
             if(snap.exists) {
                 const d = snap.data();
                 let ptsArray = d.posts || [];
-                dbSizes.board = new Blob([JSON.stringify(snap.data())]).size;
-
                 posts = ptsArray;
-                try { localStorage.setItem('sonamu_cached_board', JSON.stringify(posts)); } catch(e) {}
+                window._syncPostProcess('board', d, 'sonamu_cached_board', posts);
             } else {
                 posts = []; dbSizes.board = 0;
             }
             checkInitComplete('board');
-            if(document.documentElement.classList.contains('app-loaded')) window.updateUI();
-        }, err => console.error(err));
-        docGallery.onSnapshot(snap => { 
+            if(document.documentElement.classList.contains('app-loaded')) window.scheduleUpdateUI();
+        }, err => handleSyncError("docBoard", err)));
+        window._cloudUnsubs.push(docGallery.onSnapshot(snap => { 
+            if (isOfflineEmpty(snap)) return;
             if(snap.exists) { 
                 const d=snap.data(); 
                 // [강화] 필드명 혼용 방지 (레거시/백업 필드명 포괄 대응)
@@ -531,7 +609,7 @@ window.startCloudSync = async () => {
                 if (!Array.isArray(rawPhotos)) rawPhotos = Object.values(rawPhotos || {});
                 galleryPhotos = rawPhotos;
                 window.galleryPhotos = galleryPhotos;
-                dbSizes.gallery = new Blob([JSON.stringify(snap.data())]).size; 
+                window._syncPostProcess('gallery', d);
                 
                 // [중요] 최신 사진 수신 시 페이지 범위 검증 및 리셋
                 const isMobile = window.innerWidth <= 768;
@@ -549,7 +627,7 @@ window.startCloudSync = async () => {
                 dbSizes.gallery=0; 
             } 
             checkInitComplete('gallery'); 
-        }, err => console.error(err));
+        }, err => handleSyncError("docGallery", err)));
 
     } catch(e) { sUI('error'); window._isCloudSyncStarted = false; setTimeout(window.startCloudSync, 5000); }
 };
@@ -681,20 +759,20 @@ window.updateMileageStartDate = (v) => {
 
 // --- [초기화 실행부] ---
 // Firebase 인증 상태 관찰 및 초기 데이터 동기화
-auth.onAuthStateChanged(user => {
-    console.log("[Auth] State changed:", user ? "Authenticated" : "Not Authenticated");
-    if (user) {
+auth.onAuthStateChanged(authUser => {
+    console.log("[Auth] State changed:", authUser ? "Authenticated" : "Not Authenticated");
+    if (authUser) {
+        user = authUser;
         window.startCloudSync();
         // 세션 정보가 있을 경우 UI 즉시 전환 시도
         if (sessionStorage.getItem('sonamu_user_id')) {
             document.documentElement.classList.add('app-loaded');
-            window.updateUI();
+            window.scheduleUpdateUI();
         }
     } else {
         // 비인증 상태여도 즉시 클라우드 동기화 시작 (백그라운드 익명 로그인 병행)
         window.startCloudSync();
-        auth.signInAnonymously().catch(e => {
-            console.error("[Auth] Anonymous login failed:", e);
+        window.ensureAnonymousAuth().catch(() => {
             if (window.sUI) window.sUI('offline');
         });
     }
