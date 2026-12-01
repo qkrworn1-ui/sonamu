@@ -1187,222 +1187,183 @@ window.saveVoteTeamEdit = async () => {
     }
 };
 
+// [공통 헬퍼] 운동 일정 투표 변이 적용 (반복 일정 롤오버, 과거 투표 아카이빙/복원, 종료 스냅샷 부모 동기화)
+window._applyTeamEventVoteMutation = (evts, { targetId, uid, choice, vDate, isProxy = false, proxyName = '관리자' }) => {
+    const targetE = (evts || []).find(x => x.id === targetId);
+    if (!targetE) return null;
+
+    if (!targetE.votes) targetE.votes = {};
+    if (!targetE.vDate) targetE.vDate = {};
+    if (isProxy && !targetE.proxyVotes) targetE.proxyVotes = {};
+
+    const td = window.getTodayString();
+    const nxtDate = (vDate && vDate !== 'undefined') ? vDate : (targetE.dDate || window.getNextRecurringDate(targetE) || targetE.date);
+
+    // 반복 일정이 이전 회차에 머물러 있거나 다른 날짜 투표가 남아있다면 과거 투표를 아카이빙하고 date를 nxtDate로 최신화
+    const hasStaleVotes = Object.keys(targetE.votes).some(k => {
+        const vd = (targetE.vDate && targetE.vDate[k]) ? targetE.vDate[k] : targetE.date;
+        return vd !== nxtDate;
+    });
+    if ((targetE.repeatMode && targetE.repeatMode !== 'none' && targetE.date && targetE.date < td && nxtDate && nxtDate >= td) || hasStaleVotes) {
+        if (!targetE.pastVotes) targetE.pastVotes = {};
+        if (!targetE.pastVDates) targetE.pastVDates = {};
+        const oldVotesByDate = {};
+        const oldVDatesByDate = {};
+        Object.keys(targetE.votes).forEach(k => {
+            const itemVDate = (targetE.vDate && targetE.vDate[k]) ? targetE.vDate[k] : targetE.date;
+            if (itemVDate !== nxtDate) {
+                if (!oldVotesByDate[itemVDate]) { oldVotesByDate[itemVDate] = {}; oldVDatesByDate[itemVDate] = {}; }
+                oldVotesByDate[itemVDate][k] = targetE.votes[k];
+                oldVDatesByDate[itemVDate][k] = itemVDate;
+                delete targetE.votes[k];
+                if (targetE.vDate) delete targetE.vDate[k];
+            }
+        });
+        Object.keys(oldVotesByDate).forEach(dKey => {
+            targetE.pastVotes[dKey] = { ...(targetE.pastVotes[dKey] || {}), ...oldVotesByDate[dKey] };
+            targetE.pastVDates[dKey] = { ...(targetE.pastVDates[dKey] || {}), ...oldVDatesByDate[dKey] };
+        });
+        if (targetE.pastVotes[nxtDate]) {
+            Object.assign(targetE.votes, targetE.pastVotes[nxtDate]);
+            if (targetE.pastVDates && targetE.pastVDates[nxtDate]) Object.assign(targetE.vDate, targetE.pastVDates[nxtDate]);
+            delete targetE.pastVotes[nxtDate];
+            if (targetE.pastVDates) delete targetE.pastVDates[nxtDate];
+        }
+        targetE.date = nxtDate;
+    } else if (!targetE.isFinished && (targetE.date >= td || targetE.date === td)) {
+        if (targetE.pastVotes && targetE.pastVotes[targetE.date]) {
+            Object.assign(targetE.votes, targetE.pastVotes[targetE.date]);
+            if (targetE.pastVDates && targetE.pastVDates[targetE.date]) Object.assign(targetE.vDate, targetE.pastVDates[targetE.date]);
+        }
+    }
+
+    if (isProxy && !choice) {
+        delete targetE.votes[uid];
+        delete targetE.vDate[uid];
+        if (targetE.proxyVotes) delete targetE.proxyVotes[uid];
+    } else {
+        targetE.votes[uid] = choice;
+        targetE.vDate[uid] = nxtDate;
+        if (isProxy) {
+            if (choice === 'pending') delete targetE.proxyVotes[uid];
+            else targetE.proxyVotes[uid] = proxyName;
+        } else if (targetE.proxyVotes) {
+            delete targetE.proxyVotes[uid];
+        }
+    }
+
+    // [마일리지 누락 수정] 종료된 복사본이라면 부모의 pastVotes에도 투표 내역 동기화
+    if (targetE.isFinished && targetE.originalId) {
+        const parent = evts.find(p => p.id === targetE.originalId);
+        if (parent && parent.pastVotes && parent.pastVotes[targetE.date]) {
+            if (isProxy && !choice) {
+                delete parent.pastVotes[targetE.date][uid];
+                if (parent.pastVDates && parent.pastVDates[targetE.date]) {
+                    delete parent.pastVDates[targetE.date][uid];
+                }
+            } else {
+                parent.pastVotes[targetE.date][uid] = choice;
+                if (!parent.pastVDates) parent.pastVDates = {};
+                if (!parent.pastVDates[targetE.date]) parent.pastVDates[targetE.date] = {};
+                parent.pastVDates[targetE.date][uid] = targetE.vDate[uid];
+            }
+        }
+    }
+    return targetE;
+};
+
+window._refreshTeamVoteUIs = () => {
+    window.updateDashboard();
+    if (typeof window.renderActivities === 'function') window.renderActivities();
+    if (typeof window.renderVote === 'function') window.renderVote();
+    if (typeof window.renderVoteTeam === 'function') window.renderVoteTeam();
+};
+
+window._voteTxQueue = Promise.resolve();
+
+window._executeTeamVote = ({ targetId, uid, choice, vDate, isProxy, proxyName, toastMsg, errorMsg }) => {
+    // 1. 낙관적 UI 즉시 반영 (클릭 즉시 화면 갱신, 실패 시 백업으로 롤백)
+    const prevEventsSnapshot = JSON.parse(JSON.stringify(teamEvents || []));
+    const optimisticTarget = window._applyTeamEventVoteMutation(teamEvents, { targetId, uid, choice, vDate, isProxy, proxyName });
+    if (optimisticTarget) {
+        window.teamEvents = teamEvents;
+        window.showToast(toastMsg);
+        window._refreshTeamVoteUIs();
+    }
+
+    // 2. 서버 트랜잭션을 직렬 큐로 실행하여 빠른 연속 클릭 누락 및 동시 투표 충돌 방지
+    const runTask = window._voteTxQueue.then(async () => {
+        let updatedEvts = null;
+        try {
+            await db.runTransaction(async (tx) => {
+                // docSports와 docMembers만 병렬 조회 (docBoard 불필요 조회 제거)
+                const [docS, docM] = await Promise.all([tx.get(docSports), tx.get(docMembers)]);
+                if (!docS.exists || !docM.exists) return;
+
+                const sD = docS.data();
+                const evts = sD.teamEvents || [];
+                const targetE = window._applyTeamEventVoteMutation(evts, { targetId, uid, choice, vDate, isProxy, proxyName });
+                if (targetE) {
+                    const nowIso = new Date().toISOString();
+                    tx.update(docSports, { teamEvents: evts, updatedAt: nowIso });
+                    updatedEvts = evts;
+
+                    const mD = docM.data();
+                    const membersList = mD.members || [];
+                    const targetM = membersList.find(x => x.id === uid);
+                    if (targetM) {
+                        if (!isProxy) targetM.lastLogin = window.getTodayString();
+                        targetM.score = window.getMemberCalculatedScore(targetM, evts, (typeof posts !== 'undefined' ? posts : []) || []);
+                        tx.update(docMembers, { members: membersList, updatedAt: nowIso });
+                    }
+                }
+            });
+            if (updatedEvts) {
+                teamEvents = updatedEvts;
+                window.teamEvents = updatedEvts;
+                window._refreshTeamVoteUIs();
+            }
+        } catch(e) {
+            console.error(isProxy ? "Proxy Vote Error:" : "Vote Error:", e);
+            teamEvents = prevEventsSnapshot;
+            window.teamEvents = prevEventsSnapshot;
+            window._refreshTeamVoteUIs();
+            window.showAlert(errorMsg);
+        }
+    });
+    window._voteTxQueue = runTask.catch(() => {});
+    return runTask;
+};
+
 window.castVoteTeam = async (t, eid, vDate) => { 
-    if(window.isSavingData) return; window.isSavingData = true; 
     const uid = sessionStorage.getItem('sonamu_user_id');
     if(!uid || uid === 'null') {
-        window.isSavingData = false;
         return window.showAlert("로그인이 필요한 서비스입니다.\n먼저 로그인 후 투표해주세요.");
     }
-    if(uid === 'master') { window.isSavingData = false; return window.showAlert("마스터 계정은 투표할 수 없습니다."); } 
+    if(uid === 'master') return window.showAlert("마스터 계정은 투표할 수 없습니다."); 
     
     if (eid) window.currentVoteTeamId = eid;
     const targetId = eid || (typeof currentVoteTeamId !== 'undefined' ? currentVoteTeamId : null);
-    if(!targetId) { window.isSavingData = false; return; }
+    if(!targetId) return;
 
-    let updatedEvts = null;
-    try {
-        await db.runTransaction(async (tx) => {
-            const docS = await tx.get(docSports); if (!docS.exists) return;
-            const docM = await tx.get(docMembers); if (!docM.exists) return;
-            const docB = await tx.get(docBoard); if (!docB.exists) return;
-            const sD = docS.data(); const evts = sD.teamEvents || [];
-            const targetE = evts.find(x => x.id === targetId);
-            if(targetE) {
-                if(!targetE.votes) targetE.votes={}; 
-                if(!targetE.vDate) targetE.vDate={};
-                
-                const td = window.getTodayString();
-                const nxtDate = (vDate && vDate !== 'undefined') ? vDate : (targetE.dDate || window.getNextRecurringDate(targetE) || targetE.date);
-                
-                // [안전 보장] 만약 반복 일정이 이전 회차에 머물러 있거나, votes에 다른 날짜 투표가 남아있다면 과거 투표를 아카이빙하고 date를 nxtDate로 최신화
-                const hasStaleVotes = Object.keys(targetE.votes).some(k => {
-                    const vd = (targetE.vDate && targetE.vDate[k]) ? targetE.vDate[k] : targetE.date;
-                    return vd !== nxtDate;
-                });
-                if ((targetE.repeatMode && targetE.repeatMode !== 'none' && targetE.date && targetE.date < td && nxtDate && nxtDate >= td) || hasStaleVotes) {
-                    if (!targetE.pastVotes) targetE.pastVotes = {};
-                    if (!targetE.pastVDates) targetE.pastVDates = {};
-                    const oldVotesByDate = {};
-                    const oldVDatesByDate = {};
-                    Object.keys(targetE.votes).forEach(k => {
-                        const itemVDate = (targetE.vDate && targetE.vDate[k]) ? targetE.vDate[k] : targetE.date;
-                        if (itemVDate !== nxtDate) {
-                            if (!oldVotesByDate[itemVDate]) { oldVotesByDate[itemVDate] = {}; oldVDatesByDate[itemVDate] = {}; }
-                            oldVotesByDate[itemVDate][k] = targetE.votes[k];
-                            oldVDatesByDate[itemVDate][k] = itemVDate;
-                            delete targetE.votes[k];
-                            if (targetE.vDate) delete targetE.vDate[k];
-                        }
-                    });
-                    Object.keys(oldVotesByDate).forEach(dKey => {
-                        targetE.pastVotes[dKey] = { ...(targetE.pastVotes[dKey] || {}), ...oldVotesByDate[dKey] };
-                        targetE.pastVDates[dKey] = { ...(targetE.pastVDates[dKey] || {}), ...oldVDatesByDate[dKey] };
-                    });
-                    if (targetE.pastVotes[nxtDate]) {
-                        Object.assign(targetE.votes, targetE.pastVotes[nxtDate]);
-                        if (targetE.pastVDates && targetE.pastVDates[nxtDate]) Object.assign(targetE.vDate, targetE.pastVDates[nxtDate]);
-                        delete targetE.pastVotes[nxtDate];
-                        if (targetE.pastVDates) delete targetE.pastVDates[nxtDate];
-                    }
-                    targetE.date = nxtDate;
-                } else if (!targetE.isFinished && (targetE.date >= td || targetE.date === td)) {
-                    if (targetE.pastVotes && targetE.pastVotes[targetE.date]) {
-                        Object.assign(targetE.votes, targetE.pastVotes[targetE.date]);
-                        if (targetE.pastVDates && targetE.pastVDates[targetE.date]) Object.assign(targetE.vDate, targetE.pastVDates[targetE.date]);
-                    }
-                }
-
-                targetE.votes[uid] = t; 
-                targetE.vDate[uid] = nxtDate;
-                if(targetE.proxyVotes) delete targetE.proxyVotes[uid];
-
-                // [마일리지 누락 수정] 종료된 복사본이라면 부모의 pastVotes에도 투표 내역 동기화
-                if (targetE.isFinished && targetE.originalId) {
-                    const parent = evts.find(p => p.id === targetE.originalId);
-                    if (parent && parent.pastVotes && parent.pastVotes[targetE.date]) {
-                        parent.pastVotes[targetE.date][uid] = t;
-                        if (!parent.pastVDates) parent.pastVDates = {};
-                        if (!parent.pastVDates[targetE.date]) parent.pastVDates[targetE.date] = {};
-                        parent.pastVDates[targetE.date][uid] = targetE.vDate[uid];
-                    }
-                }
-                tx.update(docSports, { teamEvents: evts, updatedAt: new Date().toISOString() });
-                updatedEvts = evts;
-
-                const mD = docM.data(); const membersList = mD.members || [];
-                const targetM = membersList.find(x => x.id === uid);
-                if(targetM) {
-                    targetM.lastLogin = td;
-                    const bD = docB.data();
-                    targetM.score = window.getMemberCalculatedScore(targetM, evts, bD.posts || []);
-                    tx.update(docMembers, { members: membersList, updatedAt: new Date().toISOString() });
-                }
-            }
-        });
-        if (updatedEvts) window.teamEvents = updatedEvts;
-        window.showToast("투표 완료");
-        window.updateDashboard();
-        if (typeof window.renderActivities === 'function') window.renderActivities();
-        if (typeof window.renderVote === 'function') window.renderVote();
-        if (typeof window.renderVoteTeam === 'function') window.renderVoteTeam();
-    } catch(e) { 
-        console.error("Vote Error:", e); 
-        window.showAlert("투표 처리 중 오류가 발생했습니다. 다시 시도해주세요."); 
-    } finally {
-        window.isSavingData = false; 
-    }
+    return window._executeTeamVote({
+        targetId, uid, choice: t, vDate, isProxy: false,
+        toastMsg: "투표 완료",
+        errorMsg: "투표 처리 중 오류가 발생했습니다. 다시 시도해주세요."
+    });
 };
 
 window.castVoteForTeam = async (u, t, eid) => { 
     if(!window.isVotingAdmin()) { window.showAlert("권한이 없습니다."); return; }
-    let updatedEvts = null;
-    if(window.isSavingData) return; window.isSavingData = true; 
-    
     const targetId = eid || (typeof currentVoteTeamId !== 'undefined' ? currentVoteTeamId : null);
-    if(!targetId) { window.isSavingData = false; return; }
+    if(!targetId) return;
 
-    try {
-        await db.runTransaction(async (tx) => {
-            const docS = await tx.get(docSports); if (!docS.exists) return;
-            const docM = await tx.get(docMembers); if (!docM.exists) return;
-            const docB = await tx.get(docBoard); if (!docB.exists) return;
-            const sD = docS.data(); const evts = sD.teamEvents || [];
-            const targetE = evts.find(x => x.id === targetId);
-            if(targetE) {
-                if(!targetE.votes) targetE.votes={};
-                if(!targetE.vDate) targetE.vDate={};
-                if(!targetE.proxyVotes) targetE.proxyVotes={};
-
-                const td = window.getTodayString();
-                const nxtDate = (targetE.dDate || window.getNextRecurringDate(targetE) || targetE.date);
-
-                // [안전 보장] 만약 반복 일정이 이전 회차에 머물러 있거나, votes에 다른 날짜 투표가 남아있다면 과거 투표를 아카이빙하고 date를 nxtDate로 최신화
-                const hasStaleVotes = Object.keys(targetE.votes).some(k => {
-                    const vd = (targetE.vDate && targetE.vDate[k]) ? targetE.vDate[k] : targetE.date;
-                    return vd !== nxtDate;
-                });
-                if ((targetE.repeatMode && targetE.repeatMode !== 'none' && targetE.date && targetE.date < td && nxtDate && nxtDate >= td) || hasStaleVotes) {
-                    if (!targetE.pastVotes) targetE.pastVotes = {};
-                    if (!targetE.pastVDates) targetE.pastVDates = {};
-                    const oldVotesByDate = {};
-                    const oldVDatesByDate = {};
-                    Object.keys(targetE.votes).forEach(k => {
-                        const itemVDate = (targetE.vDate && targetE.vDate[k]) ? targetE.vDate[k] : targetE.date;
-                        if (itemVDate !== nxtDate) {
-                            if (!oldVotesByDate[itemVDate]) { oldVotesByDate[itemVDate] = {}; oldVDatesByDate[itemVDate] = {}; }
-                            oldVotesByDate[itemVDate][k] = targetE.votes[k];
-                            oldVDatesByDate[itemVDate][k] = itemVDate;
-                            delete targetE.votes[k];
-                            if (targetE.vDate) delete targetE.vDate[k];
-                        }
-                    });
-                    Object.keys(oldVotesByDate).forEach(dKey => {
-                        targetE.pastVotes[dKey] = { ...(targetE.pastVotes[dKey] || {}), ...oldVotesByDate[dKey] };
-                        targetE.pastVDates[dKey] = { ...(targetE.pastVDates[dKey] || {}), ...oldVDatesByDate[dKey] };
-                    });
-                    if (targetE.pastVotes[nxtDate]) {
-                        Object.assign(targetE.votes, targetE.pastVotes[nxtDate]);
-                        if (targetE.pastVDates && targetE.pastVDates[nxtDate]) Object.assign(targetE.vDate, targetE.pastVDates[nxtDate]);
-                        delete targetE.pastVotes[nxtDate];
-                        if (targetE.pastVDates) delete targetE.pastVDates[nxtDate];
-                    }
-                    targetE.date = nxtDate;
-                } else if (!targetE.isFinished && (targetE.date >= td || targetE.date === td)) {
-                    if (targetE.pastVotes && targetE.pastVotes[targetE.date]) {
-                        Object.assign(targetE.votes, targetE.pastVotes[targetE.date]);
-                        if (targetE.pastVDates && targetE.pastVDates[targetE.date]) Object.assign(targetE.vDate, targetE.pastVDates[targetE.date]);
-                    }
-                }
-
-                if(!t) { delete targetE.votes[u]; delete targetE.vDate[u]; delete targetE.proxyVotes[u]; } 
-                else { 
-                    targetE.votes[u] = t; 
-                    targetE.vDate[u] = nxtDate; 
-                    if(t === 'pending') { delete targetE.proxyVotes[u]; } else { targetE.proxyVotes[u] = sessionStorage.getItem('sonamu_user_name') || '관리자'; }
-                }
-
-                // [마일리지 누락 수정] 종료된 복사본이라면 부모의 pastVotes에도 투표 내역 동기화
-                if (targetE.isFinished && targetE.originalId) {
-                    const parent = evts.find(p => p.id === targetE.originalId);
-                    if (parent && parent.pastVotes && parent.pastVotes[targetE.date]) {
-                        if (!t) {
-                            delete parent.pastVotes[targetE.date][u];
-                            if (parent.pastVDates && parent.pastVDates[targetE.date]) {
-                                delete parent.pastVDates[targetE.date][u];
-                            }
-                        } else {
-                            parent.pastVotes[targetE.date][u] = t;
-                            if (!parent.pastVDates) parent.pastVDates = {};
-                            if (!parent.pastVDates[targetE.date]) parent.pastVDates[targetE.date] = {};
-                            parent.pastVDates[targetE.date][u] = targetE.vDate[u];
-                        }
-                    }
-                }
-                tx.update(docSports, { teamEvents: evts, updatedAt: new Date().toISOString() });
-
-                const mD = docM.data(); const membersList = mD.members || [];
-                updatedEvts = evts;
-                const targetM = membersList.find(x => x.id === u);
-                if(targetM) {
-                    const bD = docB.data();
-                    targetM.score = window.getMemberCalculatedScore(targetM, evts, bD.posts || []);
-                    tx.update(docMembers, { members: membersList, updatedAt: new Date().toISOString() });
-                }
-            }
-        });
-        if (typeof updatedEvts !== 'undefined' && updatedEvts) window.teamEvents = updatedEvts;
-        window.showToast("대리 투표 완료");
-        if (typeof window.renderVote === 'function') window.renderVote();
-        if (typeof window.renderVoteTeam === 'function') window.renderVoteTeam();
-        window.updateDashboard();
-        window.renderActivities();
-    } catch(e) {
-        console.error("Proxy Vote Error:", e);
-        window.showAlert("대리 투표 처리 중 오류가 발생했습니다.");
-    } finally {
-        window.isSavingData = false;
-    }
+    const proxyName = sessionStorage.getItem('sonamu_user_name') || '관리자';
+    return window._executeTeamVote({
+        targetId, uid: u, choice: t, isProxy: true, proxyName,
+        toastMsg: "대리 투표 완료",
+        errorMsg: "대리 투표 처리 중 오류가 발생했습니다."
+    });
 };
 
 window.renderVoteEvent = () => {
