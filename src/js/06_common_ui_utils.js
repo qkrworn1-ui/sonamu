@@ -249,6 +249,7 @@ window.updateUI = () => {
 
     
     const at = document.querySelector('.tab-content.active')?.id;
+    if (typeof window.updatePendingVoteNavBadge === 'function') window.updatePendingVoteNavBadge();
     if(!at) return;
 
     // 현재 탭과 관련된 렌더링 함수만 선별적 호출 (성능 최적화)

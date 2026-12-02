@@ -1272,8 +1272,62 @@ window._applyTeamEventVoteMutation = (evts, { targetId, uid, choice, vDate, isPr
     return targetE;
 };
 
+window.getPendingVoteCount = () => {
+    const uid = sessionStorage.getItem('sonamu_user_id');
+    const role = sessionStorage.getItem('sonamu_user_role');
+    if (!uid || uid === 'null' || uid === 'master' || role === 'guest') return 0;
+
+    const td = window.getTodayString();
+    let count = 0;
+
+    // 1. 운동 참석 투표 (오늘 이후 예정 일정)
+    const activeTeamEvents = (teamEvents || [])
+        .map(e => ({ ...e, dDate: window.getNextRecurringDate(e) }))
+        .filter(e => !e.isFinished && (e.dDate || e.date) >= td);
+    activeTeamEvents.forEach(ev => {
+        const curDate = ev.dDate || ev.date;
+        let v = ev.votes && ev.votes[uid];
+        if (!v && ev.pastVotes && ev.pastVotes[curDate]) v = ev.pastVotes[curDate][uid];
+        const vd = (ev.vDate && ev.vDate[uid]) ? ev.vDate[uid] : ((ev.pastVDates && ev.pastVDates[curDate] && ev.pastVDates[curDate][uid]) ? ev.pastVDates[curDate][uid] : curDate);
+        if (vd !== curDate) v = null;
+        const vClean = v ? String(v).replace('_p', '') : '';
+        if (!vClean || vClean === 'pending' || vClean === '미정') count++;
+    });
+
+    if (role !== '파트너') {
+        // 2. 소나무 회원투표
+        (posts || []).forEach(p => {
+            if (p.isEvent && (p.endDate ? p.endDate >= td : p.date >= td)) {
+                const v = p.votes && p.votes[uid];
+                const vArr = Array.isArray(v) ? v : (v ? [v] : []);
+                if (vArr.length === 0 || (vArr.length === 1 && vArr[0] === '미정')) count++;
+            }
+            // 3. 무기명 투표
+            if (p.isAnon && (p.endDate ? p.endDate >= td : p.date >= td)) {
+                const voted = (p.voters && p.voters[uid]) || (p.votes && p.votes[uid] && p.votes[uid] !== '미정');
+                if (!voted) count++;
+            }
+        });
+    }
+    return count;
+};
+
+window.updatePendingVoteNavBadge = () => {
+    const tabVote = document.getElementById('tab-vote');
+    if (!tabVote) return;
+    const pendingCount = window.getPendingVoteCount();
+    if (pendingCount > 0) {
+        tabVote.classList.add('vote-pending-blink');
+        tabVote.setAttribute('title', `미참여 투표 ${pendingCount}건이 있습니다`);
+    } else {
+        tabVote.classList.remove('vote-pending-blink');
+        tabVote.removeAttribute('title');
+    }
+};
+
 // 현재 활성화된 탭/서브탭만 선별적으로 갱신하여 불필요한 백그라운드 DOM 재렌더링 방지
 window._refreshActiveVoteTab = (preferredSubTab = null) => {
+    if (typeof window.updatePendingVoteNavBadge === 'function') window.updatePendingVoteNavBadge();
     const activeTab = document.querySelector('.tab-content.active')?.id;
     if (!activeTab || activeTab === 'dashboard') {
         window.updateDashboard();

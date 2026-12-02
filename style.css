@@ -461,6 +461,38 @@
             border-width: 2px !important;
         }
 
+        /* [추가] 미참여 투표 존재 시 하단 플로팅 메뉴 투표 탭 반짝임 */
+        @keyframes vote-tab-blink {
+            0%, 100% {
+                box-shadow: 0 0 6px rgba(244, 63, 94, 0.35), inset 0 0 0 1px rgba(244, 63, 94, 0.35);
+                background-color: rgba(244, 63, 94, 0.14);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 18px rgba(244, 63, 94, 0.85), inset 0 0 0 1.5px rgba(251, 113, 133, 0.9);
+                background-color: rgba(244, 63, 94, 0.28);
+                transform: scale(1.06);
+            }
+        }
+        #tab-vote.vote-pending-blink {
+            position: relative;
+            animation: vote-tab-blink 1.4s infinite ease-in-out;
+            color: #fb7185 !important;
+            border-radius: 9999px;
+        }
+        #tab-vote.vote-pending-blink::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            background-color: #f43f5e;
+            box-shadow: 0 0 8px #f43f5e;
+            animation: badge-pulse 1.2s infinite ease-in-out;
+        }
+
         .login-blob { 
             position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(37, 99, 235, 0.15) 0%, transparent 70%); 
             filter: blur(80px); z-index: 1; border-radius: 50%; pointer-events: none;
