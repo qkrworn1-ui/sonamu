@@ -108,9 +108,26 @@ window.addTransaction = async c => {
             txName = '비회원';
         }
     }
-    let tx={id:editingTransactionId||'tx_'+Date.now(), category:c, name:txName||'', type:a, amount:parseInt(am)||0, date:d||window.getTodayString(), note:no||'', createdAt: editingTransactionId ? ((transactions||[]).find(x=>x.id===editingTransactionId)?.createdAt || Date.now()) : Date.now()};
+    const actorName = sessionStorage.getItem('sonamu_user_name') || sessionStorage.getItem('sonamu_user_id') || '관리자';
+    const nowIso = new Date().toISOString();
+    const oldTx = editingTransactionId ? (transactions||[]).find(x=>x.id===editingTransactionId) : null;
+    const uniqueTxId = editingTransactionId || ('tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+    let tx={
+        id: uniqueTxId,
+        category: c,
+        name: txName||'',
+        type: a,
+        amount: parseInt(am)||0,
+        date: d||window.getTodayString(),
+        note: no||'',
+        createdAt: oldTx?.createdAt || Date.now(),
+        createdBy: oldTx?.createdBy || actorName,
+        updatedAt: nowIso,
+        updatedBy: actorName,
+        editHistory: Array.isArray(oldTx?.editHistory) ? [...oldTx.editHistory] : []
+    };
     
-    // [추가] 영수증 업로드 로직
+    // [추가] 영수증 업로드 로직 (회계 불변 원칙: 수정 시 기존 영수증 파일은 즉시 삭제하지 않고 이력에 보존)
     if(c==='expense') {
         const fileInput = window.$('expense-receipt');
         if(fileInput && fileInput.files[0]) {
@@ -118,14 +135,6 @@ window.addTransaction = async c => {
                 const file = fileInput.files[0];
                 const btn = window.$('btn-expense-submit');
                 if(btn) btn.innerText = '업로드 중...';
-                
-                // 기존 사진이 있다면 삭제 (수정 시)
-                if(editingTransactionId) {
-                    const oldTx = (transactions||[]).find(x=>x.id===editingTransactionId);
-                    if(oldTx && oldTx.receiptPath) {
-                        try { await storage.ref().child(oldTx.receiptPath).delete(); } catch(e) {}
-                    }
-                }
 
                 const blob = await window.resizeImage(file, 1200);
                 const path = `receipts/${tx.id}_${Date.now()}.jpg`;
@@ -137,17 +146,22 @@ window.addTransaction = async c => {
                 console.error("Receipt upload failed:", e);
                 window.showAlert("영수증 업로드에 실패했습니다. (나중에 다시 시도하거나 사진 없이 등록 가능)");
             }
-        } else if(editingTransactionId) {
+        } else if(oldTx && oldTx.receiptUrl) {
             // 수정 시 사진을 건드리지 않았다면 기존 정보 유지
-            const oldTx = (transactions||[]).find(x=>x.id===editingTransactionId);
-            if(oldTx && oldTx.receiptUrl) {
-                tx.receiptUrl = oldTx.receiptUrl;
-                tx.receiptPath = oldTx.receiptPath;
-            }
+            tx.receiptUrl = oldTx.receiptUrl;
+            tx.receiptPath = oldTx.receiptPath;
         }
     }
 
     if(c==='income') { const iF=a==='월회비'||a==='년회비'||a.includes('면제'), iM=a==='월회비'||a==='면제'; if(iF) tx.targetYear=window.$('income-target-year')?.value||new Date().getFullYear(); if(iM) { let m=Array.from(document.querySelectorAll('.income-month-cb:checked:not(:disabled)')).map(cb=>cb.value); if(!m.length) { window.isSavingData = false; return window.showAlert("월 선택 필요"); } tx.months=m; } }
+    if (oldTx) {
+        tx.editHistory.push({
+            at: nowIso,
+            by: actorName,
+            before: { date: oldTx.date, name: oldTx.name, type: oldTx.type, amount: oldTx.amount, note: oldTx.note || '', months: oldTx.months || null, receiptUrl: oldTx.receiptUrl || null },
+            after: { date: tx.date, name: tx.name, type: tx.type, amount: tx.amount, note: tx.note || '', months: tx.months || null }
+        });
+    }
     if(editingTransactionId) transactions=(transactions||[]).map(t=>t.id===editingTransactionId?tx:t); else transactions.unshift(tx);
     window.resetTransactionForm(c); window.updateUI(); await window.saveData('finance', true); window.isSavingData = false;
 };
@@ -156,15 +170,13 @@ window.deleteTransaction = async id => {
     if(!t) return;
     if(t.category==='income' && !window.isFinanceAdmin()) { window.showAlert("권한이 없습니다."); return; }
     if(t.category==='expense' && !window.isExpenseAdmin()) { window.showAlert("권한이 없습니다."); return; }
-    window.showConfirm("삭제하시겠습니까?", async ()=>{ 
+    window.showConfirm("삭제하시겠습니까?\n(휴지통으로 이동되며 영수증 및 원장 이력은 보존됩니다)", async ()=>{ 
         if(window.isSavingData) return; window.isSavingData=true; 
         const t=(transactions||[]).find(x=>x.id===id); 
         if(t){
-            // 영수증 파일이 있으면 함께 삭제 시도 (실패해도 내역은 삭제)
-            if(t.receiptPath) {
-                try { await storage.ref().child(t.receiptPath).delete(); } catch(e) { console.warn("Receipt delete failed", e); }
-            }
-            deletedTransactions.push({...t,deletedAt:new Date().toLocaleString()}); 
+            const actorName = sessionStorage.getItem('sonamu_user_name') || sessionStorage.getItem('sonamu_user_id') || '관리자';
+            // 회계 불변 원칙: 휴지통 이동 시 영수증 파일을 즉시 삭제하지 않고 복구 가능하도록 보존
+            deletedTransactions.push({ ...t, deletedAt: new Date().toISOString(), deletedBy: actorName }); 
             transactions=(transactions||[]).filter(x=>x.id!==id); 
             if(id.startsWith('tx_sd_')) {
                 const sdId = id.substring(3, id.lastIndexOf('_'));
@@ -467,11 +479,27 @@ window.renderTransactionLists = () => {
                 }
                 dt += monthInfo;
                 if (c==='income' && t.note) dt += ` <div class="text-[10px] text-slate-400 mt-0.5">${window.escapeHtml(t.note)}</div>`;
-                return `<tr class="bg-white border-b"><td class="p-3 text-center text-xs text-slate-500">${String(t.date||'-')}</td><td class="p-3 text-center font-black ${isE?'text-red-600':''} flex items-center justify-center gap-1.5">${isE?window.escapeHtml(t.type||'-'):window.escapeHtml(t.name||'-')} ${receiptBtn}</td><td class="p-3 text-center text-xs text-slate-600">${isE?window.escapeHtml(t.note||'-'):dt}</td><td class="p-3 text-right whitespace-nowrap"><div class="font-black text-${cl}-600">${(Number(t.amount)||0).toLocaleString()}원</div><div class="text-[11px] font-bold text-slate-500 mt-0.5 tracking-tighter">잔액 ${(balanceMap[t.id]||0).toLocaleString()}원</div>${(isE?window.isExpenseAdmin():window.isFinanceAdmin())?`<div class="mt-1 flex justify-end gap-1"><button onclick="window.editTransaction('${t.id}')" class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-[10px] btn-touch border border-indigo-100">수정</button><button onclick="window.deleteTransaction('${t.id}')" class="bg-slate-100 text-slate-500 px-2 py-1 rounded text-[10px] btn-touch border border-slate-200">삭제</button></div>`:''}</td></tr>`;
+                const hasAudit = Array.isArray(t.editHistory) && t.editHistory.length > 0;
+                const auditBtn = hasAudit ? `<button onclick="window.showTxAuditHistory('${t.id}')" class="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded text-[10px] font-black border border-amber-200 hover:bg-amber-100" title="회계 수정 이력 보기">이력 ${t.editHistory.length}</button>` : '';
+                return `<tr class="bg-white border-b"><td class="p-3 text-center text-xs text-slate-500">${String(t.date||'-')}</td><td class="p-3 text-center font-black ${isE?'text-red-600':''} flex items-center justify-center gap-1.5">${isE?window.escapeHtml(t.type||'-'):window.escapeHtml(t.name||'-')} ${receiptBtn} ${auditBtn}</td><td class="p-3 text-center text-xs text-slate-600">${isE?window.escapeHtml(t.note||'-'):dt}</td><td class="p-3 text-right whitespace-nowrap"><div class="font-black text-${cl}-600">${(Number(t.amount)||0).toLocaleString()}원</div><div class="text-[11px] font-bold text-slate-500 mt-0.5 tracking-tighter">잔액 ${(balanceMap[t.id]||0).toLocaleString()}원</div>${(isE?window.isExpenseAdmin():window.isFinanceAdmin())?`<div class="mt-1 flex justify-end gap-1"><button onclick="window.editTransaction('${t.id}')" class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-[10px] btn-touch border border-indigo-100">수정</button><button onclick="window.deleteTransaction('${t.id}')" class="bg-slate-100 text-slate-500 px-2 py-1 rounded text-[10px] btn-touch border border-slate-200">삭제</button></div>`:''}</td></tr>`;
             }).join(''):`<tr><td colspan="4" class="p-10 text-center text-slate-700 font-black">내역 없음</td></tr>`);
         }
     });
     if(window.lucide) window.lucide.createIcons();
+};
+
+window.showTxAuditHistory = (id) => {
+    const t = (transactions || []).find(x => x.id === id) || (deletedTransactions || []).find(x => x.id === id);
+    if (!t || !Array.isArray(t.editHistory) || !t.editHistory.length) {
+        return window.showAlert("변경 이력이 없습니다.");
+    }
+    const lines = t.editHistory.map((h, idx) => {
+        const atStr = h.at ? new Date(h.at).toLocaleString('ko-KR') : '-';
+        const b = h.before || {};
+        const a = h.after || {};
+        return `[${idx + 1}] ${atStr} (${h.by || '관리자'})\n- 변경 전: ${b.date || '-'} / ${b.type || '-'} / ${(Number(b.amount) || 0).toLocaleString()}원 (${b.name || '-'})\n- 변경 후: ${a.date || '-'} / ${a.type || '-'} / ${(Number(a.amount) || 0).toLocaleString()}원 (${a.name || '-'})`;
+    }).join('\n\n');
+    window.showAlert(`최초 등록: ${t.createdBy || '-'} (${t.createdAt ? new Date(t.createdAt).toLocaleString('ko-KR') : '-'})\n\n${lines}`, "회계 원장 수정 이력");
 };
 
 window.renderSpecialDues = () => {
@@ -515,36 +543,70 @@ window.renderSpecialDues = () => {
 };
 
 window.toggleSpecialDuesPaid = async (dueId, memberName) => {
+    if (!window.isFinanceAdmin()) return window.showAlert("권한이 없습니다.");
     if(window.isSavingData) return; window.isSavingData = true;
-    const sd = (specialDues||[]).find(x => x.id === dueId);
-    if(!sd || sd.isClosed) { window.isSavingData = false; return; }
+    const actorName = sessionStorage.getItem('sonamu_user_name') || sessionStorage.getItem('sonamu_user_id') || '관리자';
+    const txId = 'tx_' + dueId + '_' + memberName;
 
-    if(!sd.paids) sd.paids = [];
-    const txId = 'tx_' + sd.id + '_' + memberName;
+    try {
+        await db.runTransaction(async (tx) => {
+            const snapF = await tx.get(docFinance);
+            if (!snapF.exists) return;
+            const curF = snapF.data();
+            const curDues = curF.specialDues || [];
+            const curTxs = curF.transactions || [];
+            const curDel = curF.deletedTransactions || [];
 
-    if(sd.paids.includes(memberName)) {
-        sd.paids = sd.paids.filter(x => x !== memberName);
-        const txToDel = (transactions||[]).find(x => x.id === txId);
-        if (txToDel) {
-            deletedTransactions.push({...txToDel, deletedAt: new Date().toLocaleString()});
-        }
-        transactions = (transactions||[]).filter(x => x.id !== txId);
-    } else {
-        sd.paids.push(memberName);
-        transactions.push({
-            id: txId,
-            category: 'income',
-            name: memberName,
-            type: '[특별청구] ' + sd.title,
-            amount: parseInt(sd.amount) || 0,
-            date: window.getTodayString(),
-            note: ''
+            const sd = curDues.find(x => x.id === dueId);
+            if (!sd || sd.isClosed) return;
+            if (!sd.paids) sd.paids = [];
+
+            const nowIso = new Date().toISOString();
+            let nextTxs = curTxs;
+            let nextDel = curDel;
+            if (sd.paids.includes(memberName)) {
+                sd.paids = sd.paids.filter(x => x !== memberName);
+                const txToDel = curTxs.find(x => x.id === txId);
+                if (txToDel) {
+                    nextDel = [...curDel, { ...txToDel, deletedAt: nowIso, deletedBy: actorName }];
+                }
+                nextTxs = curTxs.filter(x => x.id !== txId);
+            } else {
+                sd.paids.push(memberName);
+                if (!curTxs.some(x => x.id === txId)) {
+                    nextTxs = [{
+                        id: txId,
+                        category: 'income',
+                        name: memberName,
+                        type: '[특별청구] ' + sd.title,
+                        amount: parseInt(sd.amount) || 0,
+                        date: window.getTodayString(),
+                        note: '',
+                        createdAt: Date.now(),
+                        createdBy: actorName,
+                        updatedAt: nowIso,
+                        updatedBy: actorName
+                    }, ...curTxs];
+                }
+            }
+            tx.update(docFinance, {
+                specialDues: curDues,
+                transactions: nextTxs,
+                deletedTransactions: nextDel,
+                updatedAt: nowIso
+            });
+            specialDues = curDues;
+            transactions = nextTxs;
+            deletedTransactions = nextDel;
         });
+        window.updateUI();
+        window.showToast("특별회비 납부 상태가 반영되었습니다.");
+    } catch(e) {
+        console.error("SpecialDues TX error:", e);
+        window.showAlert("특별회비 처리 중 오류가 발생했습니다.");
+    } finally {
+        window.isSavingData = false;
     }
-
-    window.updateUI();
-    await window.saveData('finance', true);
-    window.isSavingData = false;
 };
 
 window.toggleClosedSpecialDues = () => { isShowingClosedDues = !isShowingClosedDues; const b=window.$('btn-toggle-closed-dues'); if(b) b.innerText=isShowingClosedDues?'진행 내역':'마감 내역'; window.renderSpecialDues(); };

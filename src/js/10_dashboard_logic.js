@@ -1691,87 +1691,100 @@ window.shareKakaoPost = async (id) => {
 
 window.changeVoteEvent = () => { currentVotePostId=window.$('vote-event-select').value; window.renderVoteEvent(); };
 
+window._applyEventVoteMutation = (postsList, { cid, uid, choice }) => {
+    const targetP = (postsList || []).find(x => x.id === cid);
+    if (!targetP) return null;
+
+    if (!targetP.votes) targetP.votes = {};
+    if (!targetP.vDate) targetP.vDate = {};
+    if (!targetP.guestCounts) targetP.guestCounts = {};
+    if (!targetP.guestCounts[uid]) targetP.guestCounts[uid] = 1;
+
+    const ym = window.getTodayString().substring(0, 7);
+    if (targetP.allowMultiple) {
+        let cv = targetP.votes[uid];
+        let arr = Array.isArray(cv) ? [...cv] : (cv ? [cv] : []);
+        if (arr.includes(choice)) arr = arr.filter(x => x !== choice);
+        else arr.push(choice);
+        if (arr.length) {
+            targetP.votes[uid] = arr;
+            targetP.vDate[uid] = ym;
+        } else {
+            delete targetP.votes[uid];
+            delete targetP.vDate[uid];
+            delete targetP.guestCounts[uid];
+        }
+    } else {
+        targetP.votes[uid] = choice;
+        targetP.vDate[uid] = ym;
+    }
+    return targetP;
+};
+
 window.castVoteEvent = async (t, eid) => { 
-    if(window.isSavingData) return; window.isSavingData = true;
     const uid = sessionStorage.getItem('sonamu_user_id');
     if(!uid || uid === 'null') {
-        window.isSavingData = false;
         return window.showAlert("로그인이 필요한 서비스입니다.\n먼저 로그인 후 투표해주세요.");
     }
-    if(uid === 'master') { window.isSavingData = false; return window.showAlert("마스터 계정은 투표할 수 없습니다."); }
+    if(uid === 'master') return window.showAlert("마스터 계정은 투표할 수 없습니다.");
     
     const cid = eid || currentVotePostId;
-    if(!cid) { window.isSavingData = false; return; }
+    if(!cid) return;
 
-    try {
-        await db.runTransaction(async (tx) => {
-            const docB = await tx.get(docBoard); if (!docB.exists) throw new Error("게시판 문서가 존재하지 않습니다.");
-            const docM = await tx.get(docMembers); if (!docM.exists) throw new Error("회원 문서가 존재하지 않습니다.");
-            const docS = await tx.get(docSports);
-
-            const bD = docB.data(); const postsList = bD.posts || [];
-            const targetP = postsList.find(x => x.id === cid);
-            if(!targetP) throw new Error("해당 투표 항목을 찾을 수 없습니다.");
-
-            if(!targetP.votes) targetP.votes={};
-            if(!targetP.vDate) targetP.vDate={};
-            if(!targetP.guestCounts) targetP.guestCounts={};
-            if(!targetP.guestCounts[uid]) targetP.guestCounts[uid] = 1;
-            
-            if (targetP.allowMultiple) {
-                let cv = targetP.votes[uid]; let arr = Array.isArray(cv) ? [...cv] : (cv ? [cv] : []);
-                if (arr.includes(t)) arr = arr.filter(x => x !== t); else arr.push(t);
-                if (arr.length) { 
-                    targetP.votes[uid] = arr; 
-                    targetP.vDate[uid] = window.getTodayString().substring(0, 7);
-                } else { 
-                    delete targetP.votes[uid]; 
-                    delete targetP.vDate[uid]; 
-                    delete targetP.guestCounts[uid];
-                }
-            } else { 
-                targetP.votes[uid] = t; 
-                targetP.vDate[uid] = window.getTodayString().substring(0, 7);
-            }
-            
-            tx.update(docBoard, { posts: postsList, updatedAt: new Date().toISOString() });
-
-            const mD = docM.data(); const membersList = mD.members || [];
-            const targetM = membersList.find(x => x.id === uid);
-            if(targetM) {
-                targetM.lastLogin = window.getTodayString();
-                const sD = docS.exists ? docS.data() : { teamEvents: [] };
-                targetM.score = window.getMemberCalculatedScore(targetM, sD.teamEvents || [], postsList);
-                tx.update(docMembers, { members: membersList, updatedAt: new Date().toISOString() });
-            }
-        });
-
-        // 로컬 데이터 동기화
-        const localP = (posts||[]).find(x => x.id === cid);
-        if (localP) {
-            if (!localP.votes) localP.votes = {};
-            if (!localP.vDate) localP.vDate = {};
-            if (!localP.guestCounts) localP.guestCounts = {};
-            if (!localP.guestCounts[uid]) localP.guestCounts[uid] = 1;
-            if (localP.allowMultiple) {
-                let cv = localP.votes[uid]; let arr = Array.isArray(cv) ? [...cv] : (cv ? [cv] : []);
-                if (arr.includes(t)) arr = arr.filter(x => x !== t); else arr.push(t);
-                if (arr.length) { localP.votes[uid] = arr; localP.vDate[uid] = window.getTodayString().substring(0,7); }
-                else { delete localP.votes[uid]; delete localP.vDate[uid]; delete localP.guestCounts[uid]; }
-            } else {
-                localP.votes[uid] = t; localP.vDate[uid] = window.getTodayString().substring(0,7);
-            }
-        }
-        
+    const prevPostsSnapshot = JSON.parse(JSON.stringify(posts || []));
+    if (window._applyEventVoteMutation(posts, { cid, uid, choice: t })) {
+        window.posts = posts;
         window.showToast("투표가 성공적으로 저장되었습니다.");
         window.renderVoteEvent();
         window.updateDashboard();
         window.renderActivities();
-    } catch(e) {
-        console.error("Selection Save Error:", e);
-        window.showAlert("서버 저장 중 오류가 발생했습니다: " + e.message);
     }
-    window.isSavingData = false;
+
+    const runTask = window._voteTxQueue.then(async () => {
+        let updatedPosts = null;
+        try {
+            await db.runTransaction(async (tx) => {
+                const [docB, docM] = await Promise.all([tx.get(docBoard), tx.get(docMembers)]);
+                if (!docB.exists) throw new Error("게시판 문서가 존재하지 않습니다.");
+                if (!docM.exists) throw new Error("회원 문서가 존재하지 않습니다.");
+
+                const bD = docB.data();
+                const postsList = bD.posts || [];
+                const targetP = window._applyEventVoteMutation(postsList, { cid, uid, choice: t });
+                if (!targetP) throw new Error("해당 투표 항목을 찾을 수 없습니다.");
+
+                const nowIso = new Date().toISOString();
+                tx.update(docBoard, { posts: postsList, updatedAt: nowIso });
+                updatedPosts = postsList;
+
+                const mD = docM.data();
+                const membersList = mD.members || [];
+                const targetM = membersList.find(x => x.id === uid);
+                if (targetM) {
+                    targetM.lastLogin = window.getTodayString();
+                    targetM.score = window.getMemberCalculatedScore(targetM, (typeof teamEvents !== 'undefined' ? teamEvents : []) || [], postsList);
+                    tx.update(docMembers, { members: membersList, updatedAt: nowIso });
+                }
+            });
+            if (updatedPosts) {
+                posts = updatedPosts;
+                window.posts = updatedPosts;
+                window.renderVoteEvent();
+                window.updateDashboard();
+                window.renderActivities();
+            }
+        } catch(e) {
+            console.error("Selection Save Error:", e);
+            posts = prevPostsSnapshot;
+            window.posts = prevPostsSnapshot;
+            window.renderVoteEvent();
+            window.updateDashboard();
+            window.renderActivities();
+            window.showAlert("서버 저장 중 오류가 발생했습니다: " + e.message);
+        }
+    });
+    window._voteTxQueue = runTask.catch(() => {});
+    return runTask;
 };
 
 // [NEW] 본인 참석 인원수 변경
@@ -2151,66 +2164,90 @@ window.renderVoteAnon = () => {
 
 window.changeVoteAnon = () => { currentVoteAnonId=window.$('vote-anon-select').value; window.renderVoteAnon(); };
 
+window._applyAnonVoteMutation = (postsList, { cid, uid, choice }) => {
+    const targetP = (postsList || []).find(x => x.id === cid);
+    if (!targetP) return null;
+
+    if (!targetP.voters) targetP.voters = {};
+    if (!targetP.anonVotes) targetP.anonVotes = {};
+    if (!targetP.anonResults) targetP.anonResults = {};
+
+    const mask = window.getAnonMask(uid, cid);
+    const oldV = targetP.anonVotes[mask];
+    if (oldV && targetP.anonResults[oldV] > 0) {
+        targetP.anonResults[oldV]--;
+    }
+
+    targetP.voters[uid] = window.getTodayString();
+    targetP.anonVotes[mask] = choice;
+    targetP.anonResults[choice] = (targetP.anonResults[choice] || 0) + 1;
+    return targetP;
+};
+
 window.castVoteAnon = async (t, eid) => { 
-    if(window.isSavingData) return; window.isSavingData = true; 
     const uid = sessionStorage.getItem('sonamu_user_id');
     if(!uid || uid === 'null') {
-        window.isSavingData = false;
         return window.showAlert("로그인이 필요한 서비스입니다.\n먼저 로그인 후 투표해주세요.");
     }
-    if(uid === 'master') { window.isSavingData = false; return window.showAlert("마스터 계정은 투표할 수 없습니다."); } 
+    if(uid === 'master') return window.showAlert("마스터 계정은 투표할 수 없습니다."); 
     
     const cid = eid || currentVoteAnonId;
-    if(!cid) { window.isSavingData = false; return; }
+    if(!cid) return;
 
-    try {
-        await db.runTransaction(async (tx) => {
-            const docB = await tx.get(docBoard); if (!docB.exists) throw new Error("게시판 문서 없음");
-            const docM = await tx.get(docMembers); if (!docM.exists) throw new Error("회원 문서 없음");
-            const docS = await tx.get(docSports);
-
-            const bD = docB.data(); const postsList = bD.posts || [];
-            const targetP = postsList.find(x => x.id === cid);
-            if(!targetP) throw new Error("투표 항목 없음");
-
-            if(!targetP.voters) targetP.voters = {}; 
-            if(!targetP.anonVotes) targetP.anonVotes = {};
-            if(!targetP.anonResults) targetP.anonResults = {};
-
-            const mask = window.getAnonMask(uid, cid);
-            const oldV = targetP.anonVotes[mask];
-
-            // 자신의 투표 수정 로직
-            if(oldV) {
-                if(targetP.anonResults[oldV] > 0) targetP.anonResults[oldV]--;
-            }
-            
-            targetP.voters[uid] = window.getTodayString(); 
-            targetP.anonVotes[mask] = t;
-            targetP.anonResults[t] = (targetP.anonResults[t] || 0) + 1;
-            
-            tx.update(docBoard, { posts: postsList, updatedAt: new Date().toISOString() });
-
-            // 마일리지 계산
-            const mD = docM.data(); const membersList = mD.members || [];
-            const targetM = membersList.find(x => x.id === uid);
-            if(targetM) {
-                targetM.lastLogin = window.getTodayString();
-                const sD = docS.exists ? docS.data() : { teamEvents: [] };
-                targetM.score = window.getMemberCalculatedScore(targetM, sD.teamEvents || [], postsList);
-                tx.update(docMembers, { members: membersList, updatedAt: new Date().toISOString() });
-            }
-        });
-
+    const prevPostsSnapshot = JSON.parse(JSON.stringify(posts || []));
+    if (window._applyAnonVoteMutation(posts, { cid, uid, choice: t })) {
+        window.posts = posts;
         window.showToast("익명 투표가 저장되었습니다 (수정 가능).");
-        window.renderVoteAnon(); 
+        window.renderVoteAnon();
         window.updateDashboard();
         window.renderActivities();
-    } catch(e) {
-        console.error("Anon Vote Error:", e);
-        window.showAlert(e.message || "서버 저장 실패");
     }
-    window.isSavingData = false; 
+
+    const runTask = window._voteTxQueue.then(async () => {
+        let updatedPosts = null;
+        try {
+            await db.runTransaction(async (tx) => {
+                const [docB, docM] = await Promise.all([tx.get(docBoard), tx.get(docMembers)]);
+                if (!docB.exists) throw new Error("게시판 문서 없음");
+                if (!docM.exists) throw new Error("회원 문서 없음");
+
+                const bD = docB.data();
+                const postsList = bD.posts || [];
+                const targetP = window._applyAnonVoteMutation(postsList, { cid, uid, choice: t });
+                if (!targetP) throw new Error("투표 항목 없음");
+
+                const nowIso = new Date().toISOString();
+                tx.update(docBoard, { posts: postsList, updatedAt: nowIso });
+                updatedPosts = postsList;
+
+                const mD = docM.data();
+                const membersList = mD.members || [];
+                const targetM = membersList.find(x => x.id === uid);
+                if (targetM) {
+                    targetM.lastLogin = window.getTodayString();
+                    targetM.score = window.getMemberCalculatedScore(targetM, (typeof teamEvents !== 'undefined' ? teamEvents : []) || [], postsList);
+                    tx.update(docMembers, { members: membersList, updatedAt: nowIso });
+                }
+            });
+            if (updatedPosts) {
+                posts = updatedPosts;
+                window.posts = updatedPosts;
+                window.renderVoteAnon();
+                window.updateDashboard();
+                window.renderActivities();
+            }
+        } catch(e) {
+            console.error("Anon Vote Error:", e);
+            posts = prevPostsSnapshot;
+            window.posts = prevPostsSnapshot;
+            window.renderVoteAnon();
+            window.updateDashboard();
+            window.renderActivities();
+            window.showAlert(e.message || "서버 저장 실패");
+        }
+    });
+    window._voteTxQueue = runTask.catch(() => {});
+    return runTask;
 };
 
 window.goToFreeBoard = () => {
