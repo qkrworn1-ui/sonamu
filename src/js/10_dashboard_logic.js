@@ -1272,11 +1272,29 @@ window._applyTeamEventVoteMutation = (evts, { targetId, uid, choice, vDate, isPr
     return targetE;
 };
 
+// 현재 활성화된 탭/서브탭만 선별적으로 갱신하여 불필요한 백그라운드 DOM 재렌더링 방지
+window._refreshActiveVoteTab = (preferredSubTab = null) => {
+    const activeTab = document.querySelector('.tab-content.active')?.id;
+    if (!activeTab || activeTab === 'dashboard') {
+        window.updateDashboard();
+    } else if (activeTab === 'vote') {
+        if (preferredSubTab === 'event' && typeof window.renderVoteEvent === 'function') {
+            window.renderVoteEvent();
+        } else if (preferredSubTab === 'anon' && typeof window.renderVoteAnon === 'function') {
+            window.renderVoteAnon();
+        } else if (typeof window.renderVote === 'function') {
+            window.renderVote();
+        }
+    } else if (activeTab === 'member-mgmt') {
+        if (window.$('member-activities-view') && !window.$('member-activities-view').classList.contains('hidden')) {
+            if (typeof window.renderActivities === 'function') window.renderActivities();
+        }
+    }
+    if (typeof window.scheduleLucideIcons === 'function') window.scheduleLucideIcons();
+};
+
 window._refreshTeamVoteUIs = () => {
-    window.updateDashboard();
-    if (typeof window.renderActivities === 'function') window.renderActivities();
-    if (typeof window.renderVote === 'function') window.renderVote();
-    if (typeof window.renderVoteTeam === 'function') window.renderVoteTeam();
+    window._refreshActiveVoteTab('team');
 };
 
 window._voteTxQueue = Promise.resolve();
@@ -1735,9 +1753,7 @@ window.castVoteEvent = async (t, eid) => {
     if (window._applyEventVoteMutation(posts, { cid, uid, choice: t })) {
         window.posts = posts;
         window.showToast("투표가 성공적으로 저장되었습니다.");
-        window.renderVoteEvent();
-        window.updateDashboard();
-        window.renderActivities();
+        window._refreshActiveVoteTab('event');
     }
 
     const runTask = window._voteTxQueue.then(async () => {
@@ -1769,17 +1785,13 @@ window.castVoteEvent = async (t, eid) => {
             if (updatedPosts) {
                 posts = updatedPosts;
                 window.posts = updatedPosts;
-                window.renderVoteEvent();
-                window.updateDashboard();
-                window.renderActivities();
+                window._refreshActiveVoteTab('event');
             }
         } catch(e) {
             console.error("Selection Save Error:", e);
             posts = prevPostsSnapshot;
             window.posts = prevPostsSnapshot;
-            window.renderVoteEvent();
-            window.updateDashboard();
-            window.renderActivities();
+            window._refreshActiveVoteTab('event');
             window.showAlert("서버 저장 중 오류가 발생했습니다: " + e.message);
         }
     });
@@ -2198,9 +2210,7 @@ window.castVoteAnon = async (t, eid) => {
     if (window._applyAnonVoteMutation(posts, { cid, uid, choice: t })) {
         window.posts = posts;
         window.showToast("익명 투표가 저장되었습니다 (수정 가능).");
-        window.renderVoteAnon();
-        window.updateDashboard();
-        window.renderActivities();
+        window._refreshActiveVoteTab('anon');
     }
 
     const runTask = window._voteTxQueue.then(async () => {
@@ -2232,17 +2242,13 @@ window.castVoteAnon = async (t, eid) => {
             if (updatedPosts) {
                 posts = updatedPosts;
                 window.posts = updatedPosts;
-                window.renderVoteAnon();
-                window.updateDashboard();
-                window.renderActivities();
+                window._refreshActiveVoteTab('anon');
             }
         } catch(e) {
             console.error("Anon Vote Error:", e);
             posts = prevPostsSnapshot;
             window.posts = prevPostsSnapshot;
-            window.renderVoteAnon();
-            window.updateDashboard();
-            window.renderActivities();
+            window._refreshActiveVoteTab('anon');
             window.showAlert(e.message || "서버 저장 실패");
         }
     });

@@ -115,6 +115,16 @@ window.switchTeamSubTab = t => {
     }
 };
 
+window._lucideTimer = null;
+window.scheduleLucideIcons = () => {
+    if (!window.lucide || typeof window.lucide.createIcons !== 'function') return;
+    if (window._lucideTimer) return;
+    window._lucideTimer = requestAnimationFrame(() => {
+        window._lucideTimer = null;
+        try { window.lucide.createIcons(); } catch(e) {}
+    });
+};
+
 window.updateUI = () => {
     // [추가] 외부 스크립트 접근을 위한 글로벌 참조 동기화
     window.members = members;
@@ -127,59 +137,81 @@ window.updateUI = () => {
     const activeId = activeEl && activeEl.id ? activeEl.id : null;
     const activeOnInput = activeEl && activeEl.tagName === 'INPUT' && activeEl.getAttribute('oninput') ? activeEl.getAttribute('oninput') : null;
 
-    // 버전 정보 표시 및 강제 업데이트 핸들러
-    window.forceAppUpdate = async () => {
-        if(confirm(`[버전 정보]\n현재 버전: ${APP_VERSION}\n최종 수정: ${LAST_UPDATED}\n\n최신 코드로 캐시를 완전히 초기화하고 새로고침하시겠습니까?`)) {
-            if ('caches' in window) {
-                try {
-                    const keys = await caches.keys();
-                    await Promise.all(keys.map(k => caches.delete(k)));
-                } catch(e) {}
+    // 버전 정보 표시 및 강제 업데이트 핸들러 (최초 1회만 바인딩)
+    if (!window.forceAppUpdate) {
+        window.forceAppUpdate = async () => {
+            if(confirm(`[버전 정보]\n현재 버전: ${APP_VERSION}\n최종 수정: ${LAST_UPDATED}\n\n최신 코드로 캐시를 완전히 초기화하고 새로고침하시겠습니까?`)) {
+                if ('caches' in window) {
+                    try {
+                        const keys = await caches.keys();
+                        await Promise.all(keys.map(k => caches.delete(k)));
+                    } catch(e) {}
+                }
+                if ('serviceWorker' in navigator) {
+                    try {
+                        const regs = await navigator.serviceWorker.getRegistrations();
+                        for (let r of regs) await r.unregister();
+                    } catch(e) {}
+                }
+                window.location.href = window.location.pathname + '?clear-cache=' + Date.now();
             }
-            if ('serviceWorker' in navigator) {
-                try {
-                    const regs = await navigator.serviceWorker.getRegistrations();
-                    for (let r of regs) await r.unregister();
-                } catch(e) {}
-            }
-            window.location.href = window.location.pathname + '?clear-cache=' + Date.now();
-        }
-    };
-
-    const vL = window.$('login-app-version'), vL_pc = window.$('login-app-version-pc'), vM = window.$('main-app-version');
-    [vL, vL_pc, vM].forEach(el => {
-        if (el) {
-            el.innerText = APP_VERSION;
-            el.title = `최종 수정: ${LAST_UPDATED}`;
-            el.onclick = window.forceAppUpdate;
-            el.style.cursor = 'pointer';
-        }
-    });
-
-    const r=sessionStorage.getItem('sonamu_user_role'); document.body.className='antialiased text-slate-900';
-    if(r) {
-        if(r==='master') document.body.classList.add('is-master'); 
-        if(r==='파트너') document.body.classList.add('is-partner');
-        if(r==='준회원') document.body.classList.add('is-temp');
-        if(['master','회장','총무','감독'].includes(r)) document.body.classList.add('is-admin', 'is-expense-admin');
-        if(['master','회장','총무'].includes(r)) document.body.classList.add('is-finance-admin');
-        if(['master','회장','총무','감독','코치','플레잉코치'].includes(r)) document.body.classList.add('is-team-admin');
-        if(['master','회장','총무','감독'].includes(r)) document.body.classList.add('is-notice-admin');
+        };
     }
 
-    // [추가] 마스터/파트너/준회원 전용 요소 통합 관리
-    document.querySelectorAll('.master-only').forEach(e => {
-        if(r === 'master') e.classList.remove('hidden');
-        else e.classList.add('hidden');
-    });
-    document.querySelectorAll('.partner-hidden').forEach(e => {
-        if(r === '파트너') e.classList.add('hidden');
-        else if(!e.classList.contains('temp-hidden') || r !== '준회원') e.classList.remove('hidden');
-    });
-    document.querySelectorAll('.temp-hidden').forEach(e => {
-        if(r === '준회원') e.classList.add('hidden');
-        else if(!e.classList.contains('partner-hidden') || r !== '파트너') e.classList.remove('hidden');
-    });
+    if (window._lastVersionBound !== APP_VERSION) {
+        window._lastVersionBound = APP_VERSION;
+        const vL = window.$('login-app-version'), vL_pc = window.$('login-app-version-pc'), vM = window.$('main-app-version');
+        [vL, vL_pc, vM].forEach(el => {
+            if (el) {
+                el.innerText = APP_VERSION;
+                el.title = `최종 수정: ${LAST_UPDATED}`;
+                el.onclick = window.forceAppUpdate;
+                el.style.cursor = 'pointer';
+            }
+        });
+    }
+
+    const r = sessionStorage.getItem('sonamu_user_role');
+    if (window._lastUIRole !== r) {
+        window._lastUIRole = r;
+        document.body.className = 'antialiased text-slate-900';
+        if(r) {
+            if(r==='master') document.body.classList.add('is-master'); 
+            if(r==='파트너') document.body.classList.add('is-partner');
+            if(r==='준회원') document.body.classList.add('is-temp');
+            if(['master','회장','총무','감독'].includes(r)) document.body.classList.add('is-admin', 'is-expense-admin');
+            if(['master','회장','총무'].includes(r)) document.body.classList.add('is-finance-admin');
+            if(['master','회장','총무','감독','코치','플레잉코치'].includes(r)) document.body.classList.add('is-team-admin');
+            if(['master','회장','총무','감독'].includes(r)) document.body.classList.add('is-notice-admin');
+        }
+
+        // [추가] 마스터/파트너/준회원 전용 요소 통합 관리
+        document.querySelectorAll('.master-only').forEach(e => {
+            if(r === 'master') e.classList.remove('hidden');
+            else e.classList.add('hidden');
+        });
+        document.querySelectorAll('.partner-hidden').forEach(e => {
+            if(r === '파트너') e.classList.add('hidden');
+            else if(!e.classList.contains('temp-hidden') || r !== '준회원') e.classList.remove('hidden');
+        });
+        document.querySelectorAll('.temp-hidden').forEach(e => {
+            if(r === '준회원') e.classList.add('hidden');
+            else if(!e.classList.contains('partner-hidden') || r !== '파트너') e.classList.remove('hidden');
+        });
+
+        const navButtons = document.querySelectorAll('nav > button');
+        if (r === 'guest') {
+            navButtons.forEach(btn => {
+                if (btn.id !== 'tab-vote') btn.classList.add('hidden');
+            });
+            const headerProfile = document.querySelector('header .flex.items-center.gap-2.shrink-0');
+            if (headerProfile) headerProfile.classList.add('hidden');
+            const dProfile = document.querySelector('header .text-right.flex.items-center.gap-2');
+            if (dProfile) dProfile.classList.add('hidden');
+        } else {
+            navButtons.forEach(btn => btn.classList.remove('hidden'));
+        }
+    }
 
     const uid = sessionStorage.getItem('sonamu_user_id');
     window.setText('header-account-name', `${sessionStorage.getItem('sonamu_user_name')||'방문객'} (${r==='master'?'마스터':r||'일반'})`);
@@ -206,27 +238,12 @@ window.updateUI = () => {
     window.setText('header-visitors-text', vs.length?vs.join(' · '):'없음');
     window.setText('dashboard-visitors-text', vs.length?vs.join(' · '):'상태 양호');
     
-    // Master-only mileage settings visibility (기존 개별 코드 유지 및 master-only 클래스 대응)
+    // Master-only mileage settings visibility
     const masterSettings = window.$('master-mileage-settings');
     const masterRecovery = window.$('master-recovery-btn');
     if(masterSettings) {
         if(uid === 'master') { masterSettings.classList.remove('hidden'); if(masterRecovery) masterRecovery.classList.remove('hidden'); }
         else { masterSettings.classList.add('hidden'); if(masterRecovery) masterRecovery.classList.add('hidden'); }
-    }
-    
-    // 게스트 모드 UI 제어
-    const navButtons = document.querySelectorAll('nav > button');
-    const role = sessionStorage.getItem('sonamu_user_role');
-    if (role === 'guest') {
-        navButtons.forEach(btn => {
-            if (btn.id !== 'tab-vote') btn.classList.add('hidden');
-        });
-        const headerProfile = document.querySelector('header .flex.items-center.gap-2.shrink-0');
-        if (headerProfile) headerProfile.classList.add('hidden');
-        const dProfile = document.querySelector('header .text-right.flex.items-center.gap-2');
-        if (dProfile) dProfile.classList.add('hidden');
-    } else {
-        navButtons.forEach(btn => btn.classList.remove('hidden'));
     }
 
 
