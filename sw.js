@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonamu-pwa-v169';
+const CACHE_NAME = 'sonamu-pwa-v170';
 const ASSETS = [
   './',
   './index.html?v=164',
@@ -7,6 +7,7 @@ const ASSETS = [
   './firebase-config.js?v=164',
   './manifest.json',
   './assets/images/hero_login.jpg',
+  './assets/images/logo_sonamu.jpg?v=170',
   './src/js/01_kakao_optimization.js?v=164',
   './src/js/02_env_version.js?v=164',
   './src/js/03_init_utils.js?v=164',
