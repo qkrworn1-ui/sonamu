@@ -775,11 +775,8 @@ window.renderMemberList = () => {
 };
 
 window.getMemberStatusBadgeHtml = (status) => {
-    const st = status === '부상' ? '부상' : '정상';
-    if (st === '부상') {
-        return `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50 leading-none inline-flex items-center whitespace-nowrap">부상</span>`;
-    }
-    return `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none inline-flex items-center whitespace-nowrap">정상</span>`;
+    if (status !== '부상') return '';
+    return `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50 leading-none inline-flex items-center whitespace-nowrap">부상</span>`;
 };
 
 window.showAdminForm = () => { 
