@@ -17,6 +17,7 @@ window.openMyProfile = () => {
     window.$('m-loginPw').value = m.loginPw || "";
     window.$('m-role').value = m.role || "일반회원";
     window.$('m-position').value = m.position || "";
+    if (window.$('m-status')) window.$('m-status').value = m.status || "정상";
     window.$('m-backNo').value = m.backNo || "";
     window.$('m-topSize').value = m.topSize || "";
     window.$('m-bottomSize').value = m.bottomSize || "";
@@ -26,6 +27,7 @@ window.openMyProfile = () => {
     window.$('m-role').disabled = !isAdmin;
     window.$('m-backNo').disabled = !isAdmin;
     window.$('m-position').disabled = !isAdmin;
+    if (window.$('m-status')) window.$('m-status').disabled = !isAdmin;
     window.$('m-joinDate').disabled = !isAdmin;
     window.$('m-name').disabled = !isAdmin; // 이름/가입일도 관리자만 수정 가능하도록 제한
     

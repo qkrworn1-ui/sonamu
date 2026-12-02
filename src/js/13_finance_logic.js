@@ -718,6 +718,7 @@ window.renderMemberList = () => {
         }
         const rp = m.role==='파트너';
         const color = roleColors[m.role] || '#334155';
+        const statusBadgeHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
         if (isMobile) {
             return `<tr class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                 <td class="p-4 flex flex-col gap-3">
@@ -726,6 +727,7 @@ window.renderMemberList = () => {
                             <span class="text-[10px] font-black text-slate-400">#${i+1}</span>
                             <div class="font-black text-slate-900 dark:text-white text-sm flex items-center">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
                             <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
+                            ${statusBadgeHtml}
                             ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
                         </div>
                         <div class="text-[10px] font-black text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-lg border border-indigo-100 dark:border-indigo-800/50 shadow-sm">${window.escapeHtml(m.phone||'-')}</div>
@@ -751,6 +753,7 @@ window.renderMemberList = () => {
                 <div class="flex items-center gap-1 flex-wrap">
                     <div class="font-black text-slate-900 dark:text-white text-[11px] sm:text-sm flex items-center whitespace-nowrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
                     <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm whitespace-nowrap leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
+                    ${statusBadgeHtml}
                     ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
                 </div>
                 <div class="text-[10px] sm:text-[11px] text-slate-700 dark:text-slate-300 mt-1 font-black md:hidden">${window.escapeHtml(m.phone||'-')}</div>
@@ -769,6 +772,14 @@ window.renderMemberList = () => {
             </td>` : ''}
         </tr>`;
     }).join('') : `<tr><td colspan="7" class="p-10 sm:p-16 text-center text-slate-400 font-black border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-xl text-[11px] sm:text-sm">등록된 회원이 없습니다.</td></tr>`);
+};
+
+window.getMemberStatusBadgeHtml = (status) => {
+    const st = status === '부상' ? '부상' : '정상';
+    if (st === '부상') {
+        return `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50 leading-none inline-flex items-center whitespace-nowrap">부상</span>`;
+    }
+    return `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none inline-flex items-center whitespace-nowrap">정상</span>`;
 };
 
 window.showAdminForm = () => { 
@@ -807,11 +818,12 @@ window.resetMemberForm = (force = true) => {
         
         // 폼 초기화 및 모든 필드 재활성화
         editingMemberId = null;
-        const fields = ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score','bonus'];
+        const fields = ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','status','backNo','topSize','bottomSize','score','bonus'];
         fields.forEach(k => {
             const el = window.$('m-'+k);
             if(el) { 
                 if(k === 'role') el.value = '일반회원';
+                else if(k === 'status') el.value = '정상';
                 else el.value = '';
                 el.disabled = false; 
             }
@@ -845,6 +857,7 @@ window.editMember = id => {
     const m = (members||[]).find(x=>x.id===id); if(!m) return;
     editingMemberId = id;
     ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score'].forEach(k=>window.setVal('m-'+k, m[k] || ''));
+    window.setVal('m-status', m.status || '정상');
     
     // [추가] 생일 구분 설정
     const bt = document.querySelector(`input[name="m-birthType"][value="${m.birthType || 'solar'}"]`);
@@ -954,6 +967,7 @@ window.addOrUpdateMember = async () => {
     
     const m = { id: editingMemberId || 'm_'+Date.now(), score: 0 };
     ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score'].forEach(k => m[k] = window.$('m-'+k)?.value.trim()||'');
+    m.status = window.$('m-status')?.value.trim() || '정상';
     m.birthType = document.querySelector('input[name="m-birthType"]:checked')?.value || 'solar'; // [추가] 생일 구분 저장
     if(!m.name) { window.isSavingData = false; return window.showAlert("이름은 필수입니다."); }
     
