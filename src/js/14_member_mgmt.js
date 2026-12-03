@@ -644,6 +644,7 @@ window.addOrUpdateMember = async () => {
         m.photoUrl = '';
         m.photoPath = '';
         m.photoPos = '';
+        m.photoCrop = null;
     } else if (pState.blob) {
         try {
             if (existingMember?.photoPath) {
@@ -655,6 +656,7 @@ window.addOrUpdateMember = async () => {
             m.photoUrl = await avatarRef.getDownloadURL();
             m.photoPath = avatarPath;
             m.photoPos = '';
+            m.photoCrop = null;
         } catch(e) {
             console.error("Avatar upload failed:", e);
             window.showAlert("프로필 사진 업로드에 실패했습니다. 나머지 정보는 저장됩니다.");
@@ -662,16 +664,19 @@ window.addOrUpdateMember = async () => {
                 m.photoUrl = existingMember.photoUrl;
                 m.photoPath = existingMember.photoPath || '';
                 m.photoPos = existingMember.photoPos || '';
+                m.photoCrop = existingMember.photoCrop || null;
             }
         }
     } else if (pState.fallbackUrl) {
         m.photoUrl = pState.fallbackUrl;
         m.photoPath = '';
         m.photoPos = pState.photoPos || '50% 50%';
+        m.photoCrop = pState.photoCrop || null;
     } else if (existingMember) {
         if (existingMember.photoUrl) m.photoUrl = existingMember.photoUrl;
         if (existingMember.photoPath) m.photoPath = existingMember.photoPath;
         if (existingMember.photoPos) m.photoPos = existingMember.photoPos;
+        if (existingMember.photoCrop) m.photoCrop = existingMember.photoCrop;
     }
     
     if(editingMemberId) members = members.map(x=>x.id===editingMemberId ? {...x, ...m} : x);
@@ -707,15 +712,41 @@ window.restoreMember = async id => {
 };
 
 // --- [회원 프로필 사진: 아바타 렌더링 · 갤러리 선택 · 얼굴 크롭] ---
-window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: false };
+window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', photoCrop: null, removed: false };
 window._faceCropState = { src: '', natW: 0, natH: 0, baseScale: 1, zoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0, startOffX: 0, startOffY: 0, corsOk: true };
+
+window._applyAvatarImgCropStyle = (imgEl, photoPos, photoCrop) => {
+    if (!imgEl) return;
+    if (photoCrop && typeof photoCrop.w === 'number') {
+        imgEl.className = 'absolute max-w-none pointer-events-none select-none';
+        imgEl.style.width = `${photoCrop.w}%`;
+        imgEl.style.height = `${photoCrop.h}%`;
+        imgEl.style.left = `${photoCrop.l}%`;
+        imgEl.style.top = `${photoCrop.t}%`;
+        imgEl.style.objectPosition = '';
+    } else {
+        imgEl.className = 'w-full h-full object-cover';
+        imgEl.style.width = '';
+        imgEl.style.height = '';
+        imgEl.style.left = '';
+        imgEl.style.top = '';
+        imgEl.style.objectPosition = photoPos || '50% 50%';
+    }
+};
 
 window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9') => {
     if (!m) return '';
     if (m.photoUrl) {
-        const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
-        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="${sizeClass} rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-400 transition-all" title="${window.escapeHtml(m.name)} 사진 확대">
-            <img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="w-full h-full object-cover" style="${pos}" onerror="this.style.display='none'">
+        let imgTag = '';
+        if (m.photoCrop && typeof m.photoCrop.w === 'number') {
+            const c = m.photoCrop;
+            imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="absolute max-w-none pointer-events-none" style="width:${c.w}%;height:${c.h}%;left:${c.l}%;top:${c.t}%;" onerror="this.style.display='none'">`;
+        } else {
+            const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
+            imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="w-full h-full object-cover" style="${pos}" onerror="this.style.display='none'">`;
+        }
+        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="relative ${sizeClass} rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-400 transition-all" title="${window.escapeHtml(m.name)} 사진 확대">
+            ${imgTag}
         </button>`;
     }
     const initial = m.name ? window.escapeHtml(String(m.name).trim().charAt(0)) : '?';
@@ -730,7 +761,7 @@ window.openMemberAvatarZoom = (memberId) => {
     const nameEl = window.$('member-avatar-zoom-name');
     if (!modal || !img) return;
     img.src = m.photoUrl;
-    img.style.objectPosition = m.photoPos || '50% 50%';
+    window._applyAvatarImgCropStyle(img, m.photoPos, m.photoCrop);
     if (nameEl) nameEl.innerText = `${m.name} (${m.role || '회원'})`;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -741,14 +772,14 @@ window.closeMemberAvatarZoom = () => {
     if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
 };
 
-window.setMemberProfilePreview = (url, photoPos = '') => {
+window.setMemberProfilePreview = (url, photoPos = '', photoCrop = null) => {
     const img = window.$('m-photo-preview');
     const ph = window.$('m-photo-placeholder');
     const rmBtn = window.$('btn-m-photo-remove');
     if (!img || !ph) return;
     if (url) {
         img.src = url;
-        img.style.objectPosition = photoPos || '50% 50%';
+        window._applyAvatarImgCropStyle(img, photoPos, photoCrop);
         img.classList.remove('hidden');
         ph.classList.add('hidden');
         if (rmBtn) rmBtn.classList.remove('hidden');
@@ -761,21 +792,21 @@ window.setMemberProfilePreview = (url, photoPos = '') => {
 };
 
 window.resetMemberProfilePhotoState = () => {
-    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: false };
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', photoCrop: null, removed: false };
     const f = window.$('m-photo-file');
     if (f) f.value = '';
     window.setMemberProfilePreview('');
 };
 
 window.initMemberProfilePhotoFromMember = (m) => {
-    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: false };
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', photoCrop: null, removed: false };
     const f = window.$('m-photo-file');
     if (f) f.value = '';
-    window.setMemberProfilePreview(m?.photoUrl || '', m?.photoPos || '');
+    window.setMemberProfilePreview(m?.photoUrl || '', m?.photoPos || '', m?.photoCrop || null);
 };
 
 window.clearMemberProfilePhoto = () => {
-    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: true };
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', photoCrop: null, removed: true };
     const f = window.$('m-photo-file');
     if (f) f.value = '';
     window.setMemberProfilePreview('');
@@ -981,12 +1012,20 @@ window.applyMemberFaceCrop = () => {
         console.warn("Canvas crop CORS fallback:", e);
     }
 
-    // 2차 폴백 (CORS 제한 시): 중심 좌표(%)와 원본 URL로 등록
+    // 2차 폴백 (CORS 제한 시): 크롭 가이드(208px) 기준 정확한 확대 배율·위치(%) 계산하여 저장
+    const dispW = st.natW * totalScale;
+    const dispH = st.natH * totalScale;
+    const photoCrop = {
+        w: Number(((dispW / guideSize) * 100).toFixed(2)),
+        h: Number(((dispH / guideSize) * 100).toFixed(2)),
+        l: Number((((st.offsetX - guideMargin) / guideSize) * 100).toFixed(2)),
+        t: Number((((st.offsetY - guideMargin) / guideSize) * 100).toFixed(2))
+    };
     const centerX = Math.min(100, Math.max(0, Math.round(((sx + sSize / 2) / st.natW) * 100)));
     const centerY = Math.min(100, Math.max(0, Math.round(((sy + sSize / 2) / st.natH) * 100)));
     const posStr = `${centerX}% ${centerY}%`;
-    window._pendingMemberPhoto = { blob: null, fallbackUrl: st.src, photoPos: posStr, removed: false };
-    window.setMemberProfilePreview(st.src, posStr);
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: st.src, photoPos: posStr, photoCrop, removed: false };
+    window.setMemberProfilePreview(st.src, posStr, photoCrop);
     window.closeMemberFaceCrop();
-    window.showToast("프로필 사진이 선택되었습니다. 저장 버튼을 눌러 반영하세요.");
+    window.showToast("선택한 얼굴 영역이 적용되었습니다. 저장 버튼을 눌러 반영하세요.");
 };
