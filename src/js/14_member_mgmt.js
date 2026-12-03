@@ -718,7 +718,8 @@ window._faceCropState = { src: '', natW: 0, natH: 0, baseScale: 1, zoom: 1, offs
 window._applyAvatarImgCropStyle = (imgEl, photoPos, photoCrop) => {
     if (!imgEl) return;
     if (photoCrop && typeof photoCrop.w === 'number') {
-        imgEl.className = 'absolute max-w-none pointer-events-none select-none';
+        imgEl.className = 'absolute pointer-events-none select-none';
+        imgEl.style.maxWidth = 'none';
         imgEl.style.width = `${photoCrop.w}%`;
         imgEl.style.height = `${photoCrop.h}%`;
         imgEl.style.left = `${photoCrop.l}%`;
@@ -726,6 +727,7 @@ window._applyAvatarImgCropStyle = (imgEl, photoPos, photoCrop) => {
         imgEl.style.objectPosition = '';
     } else {
         imgEl.className = 'w-full h-full object-cover';
+        imgEl.style.maxWidth = '';
         imgEl.style.width = '';
         imgEl.style.height = '';
         imgEl.style.left = '';
@@ -740,7 +742,7 @@ window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9') => {
         let imgTag = '';
         if (m.photoCrop && typeof m.photoCrop.w === 'number') {
             const c = m.photoCrop;
-            imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="absolute max-w-none pointer-events-none" style="width:${c.w}%;height:${c.h}%;left:${c.l}%;top:${c.t}%;" onerror="this.style.display='none'">`;
+            imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="absolute pointer-events-none" style="max-width:none;width:${c.w}%;height:${c.h}%;left:${c.l}%;top:${c.t}%;" onerror="this.style.display='none'">`;
         } else {
             const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
             imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="w-full h-full object-cover" style="${pos}" onerror="this.style.display='none'">`;
