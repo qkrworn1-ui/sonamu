@@ -21,6 +21,7 @@ window.openMyProfile = () => {
     window.$('m-backNo').value = m.backNo || "";
     window.$('m-topSize').value = m.topSize || "";
     window.$('m-bottomSize').value = m.bottomSize || "";
+    if (window.initMemberProfilePhotoFromMember) window.initMemberProfilePhotoFromMember(m);
     
     // 내 정보 수정 시에는 역할/등번호 등 주요 정보 수정 제한 (관리자 제외)
     const isAdmin = window.isNoticeAdmin();

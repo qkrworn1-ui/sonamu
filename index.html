@@ -1159,7 +1159,26 @@
                                 <h3 class="text-xl font-black text-slate-800" id="member-form-title">회원 설정</h3>
                                 <button onclick="window.resetMemberForm()" class="text-slate-400 hover:text-rose-500 transition-colors p-2"><i data-lucide="x" class="w-6 h-6"></i></button>
                             </div>
-                            <div class="p-6 overflow-y-auto space-y-5 flex-grow font-black">
+                            <div class="p-6 overflow-y-auto space-y-5 flex-grow font-black">
+                                <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                                    <div id="m-photo-preview-wrap" class="relative w-16 h-16 rounded-full overflow-hidden bg-slate-200 border-2 border-white shadow-md shrink-0 flex items-center justify-center">
+                                        <i id="m-photo-placeholder" data-lucide="user" class="w-7 h-7 text-slate-400"></i>
+                                        <img id="m-photo-preview" src="" alt="회원 프로필" class="hidden w-full h-full object-cover">
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-[11px] font-black text-slate-700 mb-1.5">회원 프로필 사진</div>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <button type="button" onclick="window.openMemberGalleryPicker()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-black shadow-sm flex items-center gap-1 transition-all btn-touch">
+                                                <i data-lucide="images" class="w-3.5 h-3.5"></i> 갤러리에서 얼굴 선택
+                                            </button>
+                                            <label for="m-photo-file" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-black shadow-sm flex items-center gap-1 cursor-pointer transition-all btn-touch">
+                                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> 직접 업로드
+                                            </label>
+                                            <input type="file" id="m-photo-file" accept="image/*" class="hidden" onchange="window.handleMemberDirectPhotoUpload(this)">
+                                            <button type="button" id="btn-m-photo-remove" onclick="window.clearMemberProfilePhoto()" class="hidden px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-black transition-all btn-touch">삭제</button>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="grid grid-cols-2 gap-4">
                                     <div class="col-span-1">
                                         <label class="text-[10px] text-slate-500 mb-1 block ml-1">성명</label>
@@ -2278,5 +2297,62 @@
             </div>
         </div>
     </div>
+    <!-- [회원 프로필: 갤러리 사진 선택 모달] -->
+    <div id="member-gallery-picker-modal" onclick="if(event.target===this) window.closeMemberGalleryPicker()" class="fixed inset-0 z-[200] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div onclick="event.stopPropagation()" class="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+                <div>
+                    <h3 class="text-lg font-black text-slate-800 flex items-center gap-2"><i data-lucide="images" class="w-5 h-5 text-blue-600"></i> 갤러리에서 사진 선택</h3>
+                    <p class="text-[11px] font-bold text-slate-500 mt-0.5">얼굴을 잘라낼 사진을 선택하세요.</p>
+                </div>
+                <button type="button" onclick="window.closeMemberGalleryPicker()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-200/70"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="member-gallery-picker-grid" class="p-4 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2.5 flex-grow nav-scroll"></div>
+        </div>
+    </div>
+
+    <!-- [회원 프로필: 얼굴 영역 맞춤(크롭) 모달] -->
+    <div id="member-face-crop-modal" onclick="if(event.target===this) window.closeMemberFaceCrop()" class="fixed inset-0 z-[210] hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden flex flex-col">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 class="text-lg font-black text-slate-800 flex items-center gap-2"><i data-lucide="scan-face" class="w-5 h-5 text-blue-600"></i> 얼굴 영역 맞춤</h3>
+                    <p class="text-[11px] font-bold text-slate-500 mt-0.5">사진을 드래그하고 확대/축소해 원 안에 얼굴을 맞춰주세요.</p>
+                </div>
+                <button type="button" onclick="window.closeMemberFaceCrop()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-200/70"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 flex flex-col items-center gap-4">
+                <div id="face-crop-stage" class="relative w-64 h-64 rounded-2xl overflow-hidden bg-slate-900 select-none touch-none cursor-grab active:cursor-grabbing shadow-inner">
+                    <img id="face-crop-img" src="" alt="크롭 대상" draggable="false" class="absolute top-0 left-0 max-w-none pointer-events-none select-none">
+                    <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <div class="w-52 h-52 rounded-full border-2 border-white shadow-[0_0_0_9999px_rgba(15,23,42,0.55)]"></div>
+                    </div>
+                </div>
+                <div id="face-detect-chips" class="hidden w-full flex flex-wrap items-center justify-center gap-1.5"></div>
+                <div class="w-full flex items-center gap-3 px-2">
+                    <i data-lucide="zoom-out" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                    <input type="range" id="face-crop-zoom" min="1" max="4" step="0.05" value="1" oninput="window.updateFaceCropTransform()" class="w-full accent-blue-600 cursor-pointer">
+                    <i data-lucide="zoom-in" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+                <div class="w-full flex gap-2.5 pt-1">
+                    <button type="button" onclick="window.closeMemberFaceCrop()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 font-black text-sm hover:bg-slate-200 transition-colors">취소</button>
+                    <button type="button" id="btn-apply-face-crop" onclick="window.applyMemberFaceCrop()" class="flex-[2] py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-lg transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="check" class="w-4 h-4"></i> 이 얼굴로 프로필 등록
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- [회원 프로필: 리스트 사진 확대 보기 모달] -->
+    <div id="member-avatar-zoom-modal" onclick="window.closeMemberAvatarZoom()" class="fixed inset-0 z-[220] hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl p-5 max-w-xs w-full shadow-2xl flex flex-col items-center gap-3">
+            <div class="w-56 h-56 rounded-full overflow-hidden bg-slate-100 border-4 border-blue-100 shadow-lg">
+                <img id="member-avatar-zoom-img" src="" alt="회원 사진" class="w-full h-full object-cover">
+            </div>
+            <div id="member-avatar-zoom-name" class="text-base font-black text-slate-800"></div>
+            <button type="button" onclick="window.closeMemberAvatarZoom()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs">닫기</button>
+        </div>
+    </div>
 </body>
 </html>

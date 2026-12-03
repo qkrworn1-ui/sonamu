@@ -358,18 +358,22 @@ window.renderMemberList = () => {
         const rp = m.role==='파트너';
         const color = roleColors[m.role] || '#334155';
         const statusBadgeHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
+        const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, isMobile ? 'w-10 h-10' : 'w-8 h-8') : '';
         if (isMobile) {
             return `<tr class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                 <td class="p-4 flex flex-col gap-3">
-                    <div class="flex justify-between items-center mb-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-[10px] font-black text-slate-400">#${i+1}</span>
-                            <div class="font-black text-slate-900 dark:text-white text-sm flex items-center">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
-                            <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
-                            ${statusBadgeHtml}
-                            ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
+                    <div class="flex justify-between items-center mb-1 gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${avatarHtml}
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-black text-slate-400">#${i+1}</span>
+                                <div class="font-black text-slate-900 dark:text-white text-sm flex items-center">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
+                                <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
+                                ${statusBadgeHtml}
+                                ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
+                            </div>
                         </div>
-                        <div class="text-[10px] font-black text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-lg border border-indigo-100 dark:border-indigo-800/50 shadow-sm">${window.escapeHtml(m.phone||'-')}</div>
+                        <div class="text-[10px] font-black text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-lg border border-indigo-100 dark:border-indigo-800/50 shadow-sm shrink-0">${window.escapeHtml(m.phone||'-')}</div>
                     </div>
                     <div class="flex items-center gap-4 text-[10px] font-bold text-slate-500 dark:text-slate-400">
                         <div class="flex items-center gap-1"><i data-lucide="volleyball" class="w-3 h-3 text-slate-400"></i> ${m.position || '미지정'}</div>
@@ -389,11 +393,14 @@ window.renderMemberList = () => {
         return `<tr class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
             <td class="p-1 sm:p-3 text-center text-slate-400 font-black text-[10px] sm:text-xs whitespace-nowrap">${i+1}</td>
             <td class="p-1 py-2 sm:p-3 text-left">
-                <div class="flex items-center gap-1 flex-wrap">
-                    <div class="font-black text-slate-900 dark:text-white text-[11px] sm:text-sm flex items-center whitespace-nowrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
-                    <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm whitespace-nowrap leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
-                    ${statusBadgeHtml}
-                    ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
+                <div class="flex items-center gap-2">
+                    ${avatarHtml}
+                    <div class="flex items-center gap-1 flex-wrap">
+                        <div class="font-black text-slate-900 dark:text-white text-[11px] sm:text-sm flex items-center whitespace-nowrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
+                        <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm whitespace-nowrap leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
+                        ${statusBadgeHtml}
+                        ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
+                    </div>
                 </div>
                 <div class="text-[10px] sm:text-[11px] text-slate-700 dark:text-slate-300 mt-1 font-black md:hidden">${window.escapeHtml(m.phone||'-')}</div>
             </td>
@@ -477,6 +484,8 @@ window.resetMemberForm = (force = true) => {
         const gCont = window.$('m-google-link-container');
         if(gCont) gCont.classList.add('hidden');
 
+        if (window.resetMemberProfilePhotoState) window.resetMemberProfilePhotoState();
+
         window.$('member-form-title').innerText = "회원 설정";
     };
 
@@ -494,6 +503,7 @@ window.editMember = id => {
     editingMemberId = id;
     ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score'].forEach(k=>window.setVal('m-'+k, m[k] || ''));
     window.setVal('m-status', m.status || '정상');
+    if (window.initMemberProfilePhotoFromMember) window.initMemberProfilePhotoFromMember(m);
     
     // [추가] 생일 구분 설정
     const bt = document.querySelector(`input[name="m-birthType"][value="${m.birthType || 'solar'}"]`);
@@ -624,6 +634,45 @@ window.addOrUpdateMember = async () => {
     } else if(existingMember) {
         m.loginPw = existingMember.loginPw;
     }
+
+    // 프로필 사진 업로드 / 유지 / 삭제 처리
+    const pState = window._pendingMemberPhoto || {};
+    if (pState.removed) {
+        if (existingMember?.photoPath) {
+            try { await storage.ref().child(existingMember.photoPath).delete(); } catch(e) {}
+        }
+        m.photoUrl = '';
+        m.photoPath = '';
+        m.photoPos = '';
+    } else if (pState.blob) {
+        try {
+            if (existingMember?.photoPath) {
+                try { await storage.ref().child(existingMember.photoPath).delete(); } catch(e) {}
+            }
+            const avatarPath = `avatars/${m.id}_${Date.now()}.jpg`;
+            const avatarRef = storage.ref().child(avatarPath);
+            await avatarRef.put(pState.blob);
+            m.photoUrl = await avatarRef.getDownloadURL();
+            m.photoPath = avatarPath;
+            m.photoPos = '';
+        } catch(e) {
+            console.error("Avatar upload failed:", e);
+            window.showAlert("프로필 사진 업로드에 실패했습니다. 나머지 정보는 저장됩니다.");
+            if (existingMember?.photoUrl) {
+                m.photoUrl = existingMember.photoUrl;
+                m.photoPath = existingMember.photoPath || '';
+                m.photoPos = existingMember.photoPos || '';
+            }
+        }
+    } else if (pState.fallbackUrl) {
+        m.photoUrl = pState.fallbackUrl;
+        m.photoPath = '';
+        m.photoPos = pState.photoPos || '50% 50%';
+    } else if (existingMember) {
+        if (existingMember.photoUrl) m.photoUrl = existingMember.photoUrl;
+        if (existingMember.photoPath) m.photoPath = existingMember.photoPath;
+        if (existingMember.photoPos) m.photoPos = existingMember.photoPos;
+    }
     
     if(editingMemberId) members = members.map(x=>x.id===editingMemberId ? {...x, ...m} : x);
     else members.push({...m, lastLogin:''});
@@ -655,4 +704,289 @@ window.restoreMember = async id => {
         window.updateUI(); await window.saveData('members', true);
     }
     window.isSavingData = false;
+};
+
+// --- [회원 프로필 사진: 아바타 렌더링 · 갤러리 선택 · 얼굴 크롭] ---
+window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: false };
+window._faceCropState = { src: '', natW: 0, natH: 0, baseScale: 1, zoom: 1, offsetX: 0, offsetY: 0, dragging: false, startX: 0, startY: 0, startOffX: 0, startOffY: 0, corsOk: true };
+
+window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9') => {
+    if (!m) return '';
+    if (m.photoUrl) {
+        const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
+        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="${sizeClass} rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-400 transition-all" title="${window.escapeHtml(m.name)} 사진 확대">
+            <img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="w-full h-full object-cover" style="${pos}" onerror="this.style.display='none'">
+        </button>`;
+    }
+    const initial = m.name ? window.escapeHtml(String(m.name).trim().charAt(0)) : '?';
+    return `<div class="${sizeClass} rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-black text-xs flex items-center justify-center shrink-0 select-none">${initial}</div>`;
+};
+
+window.openMemberAvatarZoom = (memberId) => {
+    const m = (members || []).find(x => x.id === memberId);
+    if (!m || !m.photoUrl) return;
+    const modal = window.$('member-avatar-zoom-modal');
+    const img = window.$('member-avatar-zoom-img');
+    const nameEl = window.$('member-avatar-zoom-name');
+    if (!modal || !img) return;
+    img.src = m.photoUrl;
+    img.style.objectPosition = m.photoPos || '50% 50%';
+    if (nameEl) nameEl.innerText = `${m.name} (${m.role || '회원'})`;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+};
+
+window.closeMemberAvatarZoom = () => {
+    const modal = window.$('member-avatar-zoom-modal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+};
+
+window.setMemberProfilePreview = (url, photoPos = '') => {
+    const img = window.$('m-photo-preview');
+    const ph = window.$('m-photo-placeholder');
+    const rmBtn = window.$('btn-m-photo-remove');
+    if (!img || !ph) return;
+    if (url) {
+        img.src = url;
+        img.style.objectPosition = photoPos || '50% 50%';
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+        if (rmBtn) rmBtn.classList.remove('hidden');
+    } else {
+        img.src = '';
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+        if (rmBtn) rmBtn.classList.add('hidden');
+    }
+};
+
+window.resetMemberProfilePhotoState = () => {
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: false };
+    const f = window.$('m-photo-file');
+    if (f) f.value = '';
+    window.setMemberProfilePreview('');
+};
+
+window.initMemberProfilePhotoFromMember = (m) => {
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: false };
+    const f = window.$('m-photo-file');
+    if (f) f.value = '';
+    window.setMemberProfilePreview(m?.photoUrl || '', m?.photoPos || '');
+};
+
+window.clearMemberProfilePhoto = () => {
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: '', photoPos: '', removed: true };
+    const f = window.$('m-photo-file');
+    if (f) f.value = '';
+    window.setMemberProfilePreview('');
+};
+
+window.openMemberGalleryPicker = () => {
+    const modal = window.$('member-gallery-picker-modal');
+    const grid = window.$('member-gallery-picker-grid');
+    if (!modal || !grid) return;
+    const photos = [...(window.galleryPhotos || galleryPhotos || [])].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    if (!photos.length) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 font-bold text-sm">갤러리에 등록된 사진이 없습니다.</div>`;
+    } else {
+        grid.innerHTML = photos.map(p => {
+            const url = p.url || p.src || p.photoUrl || p.image || p.imageUrl || '';
+            if (!url) return '';
+            const safeUrl = url.replace(/'/g, "\\'");
+            return `<button type="button" onclick="window.openMemberFaceCrop('${safeUrl}')" class="group relative aspect-square rounded-2xl overflow-hidden bg-slate-100 border-2 border-transparent hover:border-blue-500 shadow-sm transition-all">
+                <img src="${url}" loading="lazy" alt="갤러리 사진" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                <div class="absolute bottom-1 right-1 bg-black/60 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">${p.date || ''}</div>
+            </button>`;
+        }).join('');
+    }
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.scheduleLucideIcons) window.scheduleLucideIcons();
+};
+
+window.closeMemberGalleryPicker = () => {
+    const modal = window.$('member-gallery-picker-modal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+};
+
+window.handleMemberDirectPhotoUpload = (input) => {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        if (e.target?.result) window.openMemberFaceCrop(e.target.result);
+    };
+    reader.readAsDataURL(file);
+};
+
+window._bindFaceCropPointerEvents = () => {
+    const stage = window.$('face-crop-stage');
+    if (!stage || stage.dataset.bound === '1') return;
+    stage.dataset.bound = '1';
+    stage.addEventListener('pointerdown', (e) => {
+        const st = window._faceCropState;
+        st.dragging = true;
+        st.startX = e.clientX;
+        st.startY = e.clientY;
+        st.startOffX = st.offsetX;
+        st.startOffY = st.offsetY;
+        stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+        const st = window._faceCropState;
+        if (!st.dragging) return;
+        st.offsetX = st.startOffX + (e.clientX - st.startX);
+        st.offsetY = st.startOffY + (e.clientY - st.startY);
+        window.updateFaceCropTransform();
+    });
+    const endDrag = () => { window._faceCropState.dragging = false; };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+};
+
+window.updateFaceCropTransform = () => {
+    const img = window.$('face-crop-img');
+    const zoomInput = window.$('face-crop-zoom');
+    if (!img) return;
+    const st = window._faceCropState;
+    if (zoomInput) st.zoom = parseFloat(zoomInput.value) || 1;
+
+    const stageSize = 256;
+    const dispW = st.natW * st.baseScale * st.zoom;
+    const dispH = st.natH * st.baseScale * st.zoom;
+    const minX = stageSize - dispW;
+    const minY = stageSize - dispH;
+    st.offsetX = Math.min(0, Math.max(minX, st.offsetX));
+    st.offsetY = Math.min(0, Math.max(minY, st.offsetY));
+
+    img.style.width = dispW + 'px';
+    img.style.height = dispH + 'px';
+    img.style.transform = `translate(${st.offsetX}px, ${st.offsetY}px)`;
+};
+
+window.focusDetectedFace = (box) => {
+    const st = window._faceCropState;
+    const stageSize = 256;
+    const guideSize = 208;
+    const targetZoom = Math.min(4, Math.max(1.2, (guideSize * 0.72) / (Math.max(box.width, box.height) * st.baseScale)));
+    const zoomInput = window.$('face-crop-zoom');
+    if (zoomInput) zoomInput.value = targetZoom.toFixed(2);
+    st.zoom = targetZoom;
+
+    const cx = (box.x + box.width / 2) * st.baseScale * st.zoom;
+    const cy = (box.y + box.height / 2) * st.baseScale * st.zoom;
+    st.offsetX = stageSize / 2 - cx;
+    st.offsetY = stageSize / 2 - cy;
+    window.updateFaceCropTransform();
+};
+
+window.openMemberFaceCrop = (imgSrc) => {
+    window.closeMemberGalleryPicker();
+    const modal = window.$('member-face-crop-modal');
+    const img = window.$('face-crop-img');
+    const zoomInput = window.$('face-crop-zoom');
+    const chipsEl = window.$('face-detect-chips');
+    if (!modal || !img) return;
+
+    if (chipsEl) { chipsEl.innerHTML = ''; chipsEl.classList.add('hidden'); }
+    if (zoomInput) zoomInput.value = '1';
+
+    const initLoadedImage = (loadedImg, corsOk) => {
+        const stageSize = 256;
+        const natW = loadedImg.naturalWidth || 400;
+        const natH = loadedImg.naturalHeight || 400;
+        const baseScale = Math.max(stageSize / natW, stageSize / natH);
+        const dispW = natW * baseScale;
+        const dispH = natH * baseScale;
+        window._faceCropState = {
+            src: imgSrc, natW, natH, baseScale, zoom: 1,
+            offsetX: (stageSize - dispW) / 2,
+            offsetY: (stageSize - dispH) / 2,
+            dragging: false, startX: 0, startY: 0, startOffX: 0, startOffY: 0, corsOk
+        };
+        window.updateFaceCropTransform();
+
+        // 지원 브라우저에서 자동 얼굴 감지 편의 칩 제공
+        if (corsOk && typeof window.FaceDetector === 'function') {
+            try {
+                const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 10 });
+                detector.detect(loadedImg).then(faces => {
+                    if (!faces || !faces.length || !chipsEl) return;
+                    chipsEl.innerHTML = `<span class="text-[10px] font-black text-slate-500 mr-1">감지된 얼굴:</span>` +
+                        faces.map((f, idx) => `<button type="button" onclick='window.focusDetectedFace(${JSON.stringify({ x: f.boundingBox.x, y: f.boundingBox.y, width: f.boundingBox.width, height: f.boundingBox.height })})' class="px-2 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-black">얼굴 ${idx + 1}</button>`).join('');
+                    chipsEl.classList.remove('hidden');
+                }).catch(() => {});
+            } catch(e) {}
+        }
+    };
+
+    const isDataUrl = imgSrc.startsWith('data:');
+    img.crossOrigin = isDataUrl ? null : 'anonymous';
+    img.onerror = () => {
+        if (img.crossOrigin) {
+            img.crossOrigin = null;
+            img.onerror = () => window.showAlert("이미지를 불러올 수 없습니다.");
+            img.onload = () => initLoadedImage(img, false);
+            img.src = imgSrc;
+        }
+    };
+    img.onload = () => initLoadedImage(img, true);
+    img.src = imgSrc;
+
+    window._bindFaceCropPointerEvents();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.scheduleLucideIcons) window.scheduleLucideIcons();
+};
+
+window.closeMemberFaceCrop = () => {
+    const modal = window.$('member-face-crop-modal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+};
+
+window.applyMemberFaceCrop = () => {
+    const img = window.$('face-crop-img');
+    const st = window._faceCropState;
+    if (!img || !st.src) return;
+
+    const stageSize = 256;
+    const guideSize = 208; // w-52 h-52
+    const guideMargin = (stageSize - guideSize) / 2; // 24px
+    const totalScale = st.baseScale * st.zoom;
+
+    const sx = Math.max(0, (guideMargin - st.offsetX) / totalScale);
+    const sy = Math.max(0, (guideMargin - st.offsetY) / totalScale);
+    const sSize = Math.min(st.natW - sx, st.natH - sy, guideSize / totalScale);
+
+    // 1차: Canvas로 200x200 아바타 크롭 시도
+    try {
+        if (st.corsOk) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 200;
+            canvas.height = 200;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, sx, sy, sSize, sSize, 0, 0, 200, 200);
+            const previewUrl = canvas.toDataURL('image/jpeg', 0.88);
+            canvas.toBlob((blob) => {
+                if (blob) {
+                    window._pendingMemberPhoto = { blob, fallbackUrl: '', photoPos: '', removed: false };
+                    window.setMemberProfilePreview(previewUrl);
+                    window.closeMemberFaceCrop();
+                    window.showToast("얼굴이 선택되었습니다. 저장 버튼을 눌러 반영하세요.");
+                }
+            }, 'image/jpeg', 0.88);
+            return;
+        }
+    } catch(e) {
+        console.warn("Canvas crop CORS fallback:", e);
+    }
+
+    // 2차 폴백 (CORS 제한 시): 중심 좌표(%)와 원본 URL로 등록
+    const centerX = Math.min(100, Math.max(0, Math.round(((sx + sSize / 2) / st.natW) * 100)));
+    const centerY = Math.min(100, Math.max(0, Math.round(((sy + sSize / 2) / st.natH) * 100)));
+    const posStr = `${centerX}% ${centerY}%`;
+    window._pendingMemberPhoto = { blob: null, fallbackUrl: st.src, photoPos: posStr, removed: false };
+    window.setMemberProfilePreview(st.src, posStr);
+    window.closeMemberFaceCrop();
+    window.showToast("프로필 사진이 선택되었습니다. 저장 버튼을 눌러 반영하세요.");
 };
