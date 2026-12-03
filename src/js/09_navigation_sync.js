@@ -8,32 +8,50 @@ window.openMyProfile = () => {
 
     editingMemberId = m.id;
     window.$('member-form-title').innerText = "내 정보 수정";
+    if (window.$('btn-member-submit')) window.$('btn-member-submit').innerText = "내 정보 저장";
     window.$('m-name').value = m.name || "";
     window.$('m-phone').value = m.phone || "";
     window.$('m-birth').value = m.birth || "";
+    const bt = document.querySelector(`input[name="m-birthType"][value="${m.birthType || 'solar'}"]`);
+    if (bt) bt.checked = true;
     window.$('m-joinDate').value = m.joinDate || "";
     window.$('m-address').value = m.address || "";
     window.$('m-loginId').value = m.loginId || "";
     window.$('m-loginPw').value = m.loginPw || "";
     window.$('m-role').value = m.role || "일반회원";
     window.$('m-position').value = m.position || "";
+    if (window.$('m-division')) window.$('m-division').value = m.division || "";
     if (window.$('m-status')) window.$('m-status').value = m.status || "정상";
     window.$('m-backNo').value = m.backNo || "";
     window.$('m-topSize').value = m.topSize || "";
     window.$('m-bottomSize').value = m.bottomSize || "";
     if (window.initMemberProfilePhotoFromMember) window.initMemberProfilePhotoFromMember(m);
     
-    // 내 정보 수정 시에는 역할/등번호 등 주요 정보 수정 제한 (관리자 제외)
-    const isAdmin = window.isNoticeAdmin();
+    // 내 정보 수정 시에는 역할/이름/가입일/등번호/포지션/출전부만 관리자 제한 (사진/연락처/상태/사이즈/비밀번호 등은 본인 변경 가능)
+    const isAdmin = window.isFullAdmin();
     window.$('m-role').disabled = !isAdmin;
     window.$('m-backNo').disabled = !isAdmin;
     window.$('m-position').disabled = !isAdmin;
-    if (window.$('m-status')) window.$('m-status').disabled = !isAdmin;
+    if (window.$('m-division')) window.$('m-division').disabled = !isAdmin;
+    if (window.$('m-status')) window.$('m-status').disabled = false;
     window.$('m-joinDate').disabled = !isAdmin;
-    window.$('m-name').disabled = !isAdmin; // 이름/가입일도 관리자만 수정 가능하도록 제한
+    window.$('m-name').disabled = !isAdmin;
+
+    const gCont = window.$('m-google-link-container');
+    const gText = window.$('m-google-email-text');
+    if (gCont && gText) {
+        if (m.googleUid) {
+            gText.innerText = m.googleEmail || '구글 연동 완료';
+            gCont.classList.remove('hidden');
+        } else {
+            gCont.classList.add('hidden');
+        }
+    }
     
-    window.$('m-score-container').classList.add('hidden');
-    window.$('m-bonus-container').classList.add('hidden');
+    window.$('m-score-container')?.classList.add('hidden');
+    window.$('m-bonus-container')?.classList.add('hidden');
+    window.$('m-current-mileage-display')?.classList.add('hidden');
+    window.$('m-bonus-mileage-display')?.classList.add('hidden');
 
     const modal = window.$('member-form-container');
     modal.classList.replace('hidden', 'flex');

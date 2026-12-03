@@ -100,8 +100,9 @@ window.renderMemberPositions = () => {
                 
                 // 관리자 또는 자기 자신인 경우 클릭하여 수정 가능하도록 커서 제공
                 const isAdmin = window.isFullAdmin();
-                const clickAction = isAdmin ? `onclick="window.editMember('${m.id}')"` : '';
-                const cursorClass = isAdmin ? 'cursor-pointer hover:shadow-md hover:scale-[1.01] hover:bg-slate-50' : '';
+                const isSelfCard = sessionStorage.getItem('sonamu_user_id') === m.id;
+                const clickAction = isAdmin ? `onclick="window.editMember('${m.id}')"` : (isSelfCard ? `onclick="window.openMyProfile()"` : '');
+                const cursorClass = (isAdmin || isSelfCard) ? 'cursor-pointer hover:shadow-md hover:scale-[1.01] hover:bg-slate-50' : '';
                 
                 return `
                     <div ${clickAction} class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-3.5 flex flex-col gap-2 transition-all shadow-sm ${cursorClass} relative">

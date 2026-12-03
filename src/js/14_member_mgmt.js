@@ -340,13 +340,16 @@ window.renderMemberList = () => {
     const isMobile = window.innerWidth <= 640;
     const isDark = document.documentElement.classList.contains('dark');
     const nameStyle = isDark ? 'color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;' : 'color: #0f172a !important; -webkit-text-fill-color: #0f172a !important;';
+    const curUid = sessionStorage.getItem('sonamu_user_id');
+    const isAdminUser = window.isFullAdmin();
+    const hasActionCol = isAdminUser || (curUid && curUid !== 'master' && sList.some(x => x.id === curUid));
     const thead = window.$('member-thead');
     if (isTrash) {
         thead.innerHTML = `<tr><th colspan="7" class="p-2 sm:p-3 bg-red-50 dark:bg-red-950/40 text-red-500 font-black text-[11px] sm:text-sm">삭제된 회원 <button onclick="window.emptyTrash('member')" class="ml-2 bg-red-600 text-white px-2 py-1 rounded text-[10px] sm:text-xs btn-touch shadow-sm">완전 비우기</button></th></tr>`;
     } else if (isMobile) {
         thead.innerHTML = `<tr><th class="p-3 bg-slate-800 dark:bg-slate-950 text-white text-[11px] font-black tracking-widest uppercase">명단 (세로보기 최적화)</th></tr>`;
     } else {
-        thead.innerHTML = `<tr><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-[10px] sm:text-xs whitespace-nowrap">No</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-left text-[10px] sm:text-xs whitespace-nowrap">회원정보</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 hidden md:table-cell text-[10px] sm:text-xs whitespace-nowrap">연락처</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 hidden lg:table-cell text-[10px] sm:text-xs whitespace-nowrap">가입일</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-[10px] sm:text-xs whitespace-nowrap">포지션</th>${window.isFullAdmin()?`<th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-right text-[10px] sm:text-xs whitespace-nowrap">관리</th>`:''}</tr>`;
+        thead.innerHTML = `<tr><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-[10px] sm:text-xs whitespace-nowrap">No</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-left text-[10px] sm:text-xs whitespace-nowrap">회원정보</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 hidden md:table-cell text-[10px] sm:text-xs whitespace-nowrap">연락처</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 hidden lg:table-cell text-[10px] sm:text-xs whitespace-nowrap">가입일</th><th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-[10px] sm:text-xs whitespace-nowrap">포지션</th>${hasActionCol?`<th class="p-1 sm:p-3 border-b border-slate-700 dark:border-slate-800 text-right text-[10px] sm:text-xs whitespace-nowrap">${isAdminUser ? '관리' : '내정보'}</th>`:''}</tr>`;
     }
 
     window.setHtml('member-list-body', sList.length ? sList.map((m,i) => {
@@ -359,7 +362,18 @@ window.renderMemberList = () => {
         const color = roleColors[m.role] || '#334155';
         const statusBadgeHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
         const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, isMobile ? 'w-14 h-14' : 'w-12 h-12', isMobile ? 'text-base' : 'text-sm') : '';
+        const isSelfRow = curUid && m.id === curUid;
         if (isMobile) {
+            const mobileActions = isAdminUser
+                ? `<div class="flex gap-1.5 justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="window.editMember('${m.id}')" class="flex-1 max-w-[80px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 py-2.5 rounded-xl text-[11px] font-black btn-touch shadow-sm">수정</button>
+                        <button onclick="window.deleteMember('${m.id}')" class="flex-1 max-w-[80px] bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50 py-2.5 rounded-xl text-[11px] font-black btn-touch shadow-sm">삭제</button>
+                    </div>`
+                : (isSelfRow
+                    ? `<div class="flex gap-1.5 justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="window.openMyProfile()" class="px-3.5 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 py-2 rounded-xl text-[11px] font-black btn-touch shadow-sm">내 사진/정보 수정</button>
+                    </div>`
+                    : '');
             return `<tr class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                 <td class="p-4 flex flex-col gap-3">
                     <div class="flex items-center gap-3">
@@ -384,13 +398,18 @@ window.renderMemberList = () => {
                             </div>
                         </div>
                     </div>
-                    ${window.isFullAdmin() ? `<div class="flex gap-1.5 justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <button onclick="window.editMember('${m.id}')" class="flex-1 max-w-[80px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 py-2.5 rounded-xl text-[11px] font-black btn-touch shadow-sm">수정</button>
-                        <button onclick="window.deleteMember('${m.id}')" class="flex-1 max-w-[80px] bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50 py-2.5 rounded-xl text-[11px] font-black btn-touch shadow-sm">삭제</button>
-                    </div>` : ''}
+                    ${mobileActions}
                 </td>
             </tr>`;
         }
+        const desktopActions = isAdminUser
+            ? `<td class="p-1 sm:p-3 text-right whitespace-nowrap">
+                <button onclick="window.editMember('${m.id}')" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-1 sm:px-3 sm:py-1.5 rounded text-[9px] sm:text-[10px] font-black hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors mr-0.5 btn-touch shadow-sm border border-slate-200 dark:border-slate-700">수정</button>
+                <button onclick="window.deleteMember('${m.id}')" class="bg-red-50 dark:bg-red-950/40 text-red-500 dark:text-red-400 px-2 py-1 sm:px-3 sm:py-1.5 rounded text-[9px] sm:text-[10px] font-black hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors btn-touch border border-red-100 dark:border-red-900/50 shadow-sm">삭제</button>
+            </td>`
+            : (hasActionCol
+                ? `<td class="p-1 sm:p-3 text-right whitespace-nowrap">${isSelfRow ? `<button onclick="window.openMyProfile()" class="bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 px-2.5 py-1.5 rounded-lg text-[10px] font-black hover:bg-blue-100 transition-colors btn-touch border border-blue-200 dark:border-blue-800/60 shadow-sm">내정보/사진</button>` : ''}</td>`
+                : '');
         return `<tr class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
             <td class="p-1 sm:p-3 text-center text-slate-400 font-black text-[10px] sm:text-xs whitespace-nowrap">${i+1}</td>
             <td class="p-1.5 py-2.5 sm:p-3 text-left">
@@ -413,10 +432,7 @@ window.renderMemberList = () => {
                     ${m.division ? `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-md inline-block ${window.getDivisionBadgeClass(m.division)}">${window.escapeHtml(m.division)}</span>` : ''}
                 </div>
             </td>
-            ${window.isFullAdmin() ? `<td class="p-1 sm:p-3 text-right whitespace-nowrap">
-                <button onclick="window.editMember('${m.id}')" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-1 sm:px-3 sm:py-1.5 rounded text-[9px] sm:text-[10px] font-black hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors mr-0.5 btn-touch shadow-sm border border-slate-200 dark:border-slate-700">수정</button>
-                <button onclick="window.deleteMember('${m.id}')" class="bg-red-50 dark:bg-red-950/40 text-red-500 dark:text-red-400 px-2 py-1 sm:px-3 sm:py-1.5 rounded text-[9px] sm:text-[10px] font-black hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors btn-touch border border-red-100 dark:border-red-900/50 shadow-sm">삭제</button>
-            </td>` : ''}
+            ${desktopActions}
         </tr>`;
     }).join('') : `<tr><td colspan="7" class="p-10 sm:p-16 text-center text-slate-400 font-black border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-xl text-[11px] sm:text-sm">등록된 회원이 없습니다.</td></tr>`);
 };
@@ -619,6 +635,12 @@ window.addOrUpdateMember = async () => {
     if(!m.name) { window.isSavingData = false; return window.showAlert("이름은 필수입니다."); }
     
     if(existingMember) {
+        if (!window.isFullAdmin() && isSelf) {
+            // 일반 회원 본인 수정 시 직책/이름/가입일/등번호/포지션/출전부/점수는 기존 값 보호
+            ['name', 'role', 'joinDate', 'backNo', 'position', 'division'].forEach(k => {
+                m[k] = existingMember[k] || '';
+            });
+        }
         if(uId !== 'master') m.score = existingMember.score || 0;
         m.bonuses = existingMember.bonuses || [];
         if (newBonus > 0) {
