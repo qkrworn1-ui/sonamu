@@ -358,32 +358,33 @@ window.renderMemberList = () => {
         const rp = m.role==='파트너';
         const color = roleColors[m.role] || '#334155';
         const statusBadgeHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
-        const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, isMobile ? 'w-10 h-10' : 'w-8 h-8') : '';
+        const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, isMobile ? 'w-14 h-14' : 'w-12 h-12', isMobile ? 'text-base' : 'text-sm') : '';
         if (isMobile) {
             return `<tr class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                 <td class="p-4 flex flex-col gap-3">
-                    <div class="flex justify-between items-center mb-1 gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                            ${avatarHtml}
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[10px] font-black text-slate-400">#${i+1}</span>
-                                <div class="font-black text-slate-900 dark:text-white text-sm flex items-center">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
-                                <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
-                                ${statusBadgeHtml}
-                                ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
+                    <div class="flex items-center gap-3">
+                        ${avatarHtml}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center gap-2 mb-1">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[10px] font-black text-slate-400">#${i+1}</span>
+                                    <div class="font-black text-slate-900 dark:text-white text-sm flex items-center">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
+                                    <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
+                                    ${statusBadgeHtml}
+                                    ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="text-[10px] font-black text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-lg border border-indigo-100 dark:border-indigo-800/50 shadow-sm shrink-0">${window.escapeHtml(m.phone||'-')}</div>
+                                <div class="flex items-center gap-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                    <span class="flex items-center gap-1"><i data-lucide="volleyball" class="w-3 h-3 text-slate-400"></i> ${m.position || '미지정'}</span>
+                                    ${m.division ? `<span class="text-[9px] font-black border px-1.5 py-0.5 rounded leading-none ${window.getDivisionBadgeClass(m.division)}">${window.escapeHtml(m.division)}</span>` : '<span class="text-slate-400 font-bold">출전부 미정</span>'}
+                                    <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3 text-slate-400"></i> ${m.joinDate || '-'}</span>
+                                </div>
                             </div>
                         </div>
-                        <div class="text-[10px] font-black text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-lg border border-indigo-100 dark:border-indigo-800/50 shadow-sm shrink-0">${window.escapeHtml(m.phone||'-')}</div>
                     </div>
-                    <div class="flex items-center gap-4 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                        <div class="flex items-center gap-1"><i data-lucide="volleyball" class="w-3 h-3 text-slate-400"></i> ${m.position || '미지정'}</div>
-                        <div class="flex items-center gap-1">
-                            <i data-lucide="award" class="w-3 h-3 text-slate-400"></i> 
-                            ${m.division ? `<span class="text-[9px] font-black border px-1.5 py-0.5 rounded leading-none ${window.getDivisionBadgeClass(m.division)}">${window.escapeHtml(m.division)}</span>` : '<span class="text-slate-400 font-bold">출전부 미정</span>'}
-                        </div>
-                        <div class="flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3 text-slate-400"></i> ${m.joinDate || '가입일 미상'}</div>
-                    </div>
-                    ${window.isFullAdmin() ? `<div class="flex gap-1.5 justify-end pt-2 mt-1 border-t border-slate-100 dark:border-slate-800">
+                    ${window.isFullAdmin() ? `<div class="flex gap-1.5 justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
                         <button onclick="window.editMember('${m.id}')" class="flex-1 max-w-[80px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 py-2.5 rounded-xl text-[11px] font-black btn-touch shadow-sm">수정</button>
                         <button onclick="window.deleteMember('${m.id}')" class="flex-1 max-w-[80px] bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50 py-2.5 rounded-xl text-[11px] font-black btn-touch shadow-sm">삭제</button>
                     </div>` : ''}
@@ -392,8 +393,8 @@ window.renderMemberList = () => {
         }
         return `<tr class="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
             <td class="p-1 sm:p-3 text-center text-slate-400 font-black text-[10px] sm:text-xs whitespace-nowrap">${i+1}</td>
-            <td class="p-1 py-2 sm:p-3 text-left">
-                <div class="flex items-center gap-2">
+            <td class="p-1.5 py-2.5 sm:p-3 text-left">
+                <div class="flex items-center gap-3">
                     ${avatarHtml}
                     <div class="flex items-center gap-1 flex-wrap">
                         <div class="font-black text-slate-900 dark:text-white text-[11px] sm:text-sm flex items-center whitespace-nowrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
@@ -736,7 +737,7 @@ window._applyAvatarImgCropStyle = (imgEl, photoPos, photoCrop) => {
     }
 };
 
-window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9') => {
+window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9', textClass = 'text-xs') => {
     if (!m) return '';
     if (m.photoUrl) {
         let imgTag = '';
@@ -747,12 +748,12 @@ window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9') => {
             const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
             imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="w-full h-full object-cover" style="${pos}" onerror="this.style.display='none'">`;
         }
-        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="relative ${sizeClass} rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-400 transition-all" title="${window.escapeHtml(m.name)} 사진 확대">
+        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="relative ${sizeClass} rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border-2 border-white dark:border-slate-700 ring-1 ring-slate-200 dark:ring-slate-700 shadow-sm shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-400 hover:scale-105 transition-all" title="${window.escapeHtml(m.name)} 사진 확대">
             ${imgTag}
         </button>`;
     }
     const initial = m.name ? window.escapeHtml(String(m.name).trim().charAt(0)) : '?';
-    return `<div class="${sizeClass} rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-black text-xs flex items-center justify-center shrink-0 select-none">${initial}</div>`;
+    return `<div class="${sizeClass} rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-black ${textClass} flex items-center justify-center shrink-0 select-none">${initial}</div>`;
 };
 
 window.openMemberAvatarZoom = (memberId) => {
