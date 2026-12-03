@@ -808,7 +808,8 @@ window.renderVoteTeam = () => {
             posBadge = `<span class="text-[9px] border px-1 ml-1 rounded font-black ${cls}">${emoji}${pos}</span>`;
         }
         
-        const str = `<div class="flex justify-between items-center w-full text-black dark:text-slate-100 py-0.5"><span class="font-black flex items-center flex-wrap">${guestBadge}<span class="text-black dark:text-slate-100 font-black">${window.escapeHtml(dispName)}</span>${gText}${m.role === '파트너' ? '<span class="text-[9px] text-slate-800 dark:text-slate-400 border border-slate-400 dark:border-slate-700 px-1 ml-1 rounded font-black">파트너</span>' : ''}${posBadge}${proxyBadge}</span><span class="flex items-center shrink-0">${countSel}${sel}${delBtn}</span></div>`;
+        const avatarHtml = (!isGuest && window.getMemberAvatarHtml) ? `<span class="mr-1.5 inline-flex shrink-0">${window.getMemberAvatarHtml(m, 'w-7 h-7')}</span>` : '';
+        const str = `<div class="flex justify-between items-center w-full text-black dark:text-slate-100 py-0.5"><span class="font-black flex items-center flex-wrap">${guestBadge}${avatarHtml}<span class="text-black dark:text-slate-100 font-black">${window.escapeHtml(dispName)}</span>${gText}${m.role === '파트너' ? '<span class="text-[9px] text-slate-800 dark:text-slate-400 border border-slate-400 dark:border-slate-700 px-1 ml-1 rounded font-black">파트너</span>' : ''}${posBadge}${proxyBadge}</span><span class="flex items-center shrink-0">${countSel}${sel}${delBtn}</span></div>`;
         
         if (v === 'attend') {
             const pos = m.position ? m.position.trim() : '';
