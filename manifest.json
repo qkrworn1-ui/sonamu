@@ -9,13 +9,13 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "assets/images/logo_sonamu.jpg?v=170",
+      "src": "assets/images/logo_sonamu.jpg?v=178",
       "sizes": "192x192",
       "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "assets/images/logo_sonamu.jpg?v=170",
+      "src": "assets/images/logo_sonamu.jpg?v=178",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "maskable"
