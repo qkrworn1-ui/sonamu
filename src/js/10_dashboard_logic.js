@@ -632,22 +632,25 @@ window.switchVoteTab = t => {
     
     if(!vT || !vE || !vA || !bT || !bE || !bA) return;
     
+    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+
     vT.classList.add('hidden'); vE.classList.add('hidden'); vA.classList.add('hidden');
-    bT.className="flex-1 py-3 rounded-xl text-sm transition-all text-slate-500 hover:text-slate-700 font-black";
-    bE.className="partner-hidden flex-1 py-3 rounded-xl text-sm transition-all text-slate-500 hover:text-slate-700 font-black";
-    bA.className="partner-hidden flex-1 py-3 rounded-xl text-sm transition-all text-slate-500 hover:text-slate-700 font-black";
+    bT.className = btnInactive;
+    bE.className = "partner-hidden " + btnInactive;
+    bA.className = "partner-hidden " + btnInactive;
 
     if(t==='team') {
         vT.classList.remove('hidden');
-        bT.className="flex-1 py-3 rounded-xl text-sm transition-all bg-white text-blue-600 shadow-sm font-black";
+        bT.className = btnActive;
         window.renderVoteTeam();
     } else if (t==='event') {
         vE.classList.remove('hidden');
-        bE.className="partner-hidden flex-1 py-3 rounded-xl text-sm transition-all bg-white text-green-600 shadow-sm font-black";
+        bE.className = "partner-hidden " + btnActive;
         window.renderVoteEvent();
     } else {
         vA.classList.remove('hidden');
-        bA.className="partner-hidden flex-1 py-3 rounded-xl text-sm transition-all bg-white text-rose-600 shadow-sm font-black";
+        bA.className = "partner-hidden " + btnActive;
         window.renderVoteAnon();
     }
 };

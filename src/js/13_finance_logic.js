@@ -700,14 +700,17 @@ window.switchReportType = (type) => {
     const inpM = window.$('report-month');
     const inpY = window.$('report-year');
     
+    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+
     if (type === 'month') {
-        btnM.className = "flex-1 py-3 rounded-xl text-sm transition-all bg-white text-blue-600 shadow-sm font-black";
-        btnY.className = "flex-1 py-3 rounded-xl text-sm transition-all text-slate-500 hover:text-slate-700 font-black";
+        btnM.className = btnActive;
+        btnY.className = btnInactive;
         inpM.classList.remove('hidden');
         inpY.classList.add('hidden');
     } else {
-        btnY.className = "flex-1 py-3 rounded-xl text-sm transition-all bg-white text-blue-600 shadow-sm font-black";
-        btnM.className = "flex-1 py-3 rounded-xl text-sm transition-all text-slate-500 hover:text-slate-700 font-black";
+        btnY.className = btnActive;
+        btnM.className = btnInactive;
         inpY.classList.remove('hidden');
         inpM.classList.add('hidden');
     }

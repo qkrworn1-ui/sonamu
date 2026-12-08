@@ -52,21 +52,24 @@ window.switchFinanceTab = t => {
     const bI=window.$('btn-finance-tab-income'), bE=window.$('btn-finance-tab-expense'), bS=window.$('btn-finance-tab-status');
     if(!vI || !vE || !vS || !bI || !bE || !bS) return;
 
+    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+
     [vI, vE, vS].forEach(v => v.classList.add('hidden'));
-    [bI, bE, bS].forEach(b => b.className = "flex-1 py-3 rounded-xl text-xs transition-all text-slate-500 hover:text-slate-700 font-black whitespace-nowrap");
+    [bI, bE, bS].forEach(b => b.className = btnInactive);
 
     if(t==='income') {
         vI.classList.remove('hidden');
-        bI.className = "flex-1 py-3 rounded-xl text-xs transition-all bg-white text-blue-600 shadow-sm font-black whitespace-nowrap";
+        bI.className = btnActive;
         window.renderTransactionLists();
         window.renderSpecialDues();
     } else if(t==='expense') {
         vE.classList.remove('hidden');
-        bE.className = "flex-1 py-3 rounded-xl text-xs transition-all bg-white text-red-600 shadow-sm font-black whitespace-nowrap";
+        bE.className = btnActive;
         window.renderTransactionLists();
     } else if(t==='status') {
         vS.classList.remove('hidden');
-        bS.className = "flex-1 py-3 rounded-xl text-xs transition-all bg-white text-indigo-600 shadow-sm font-black whitespace-nowrap";
+        bS.className = btnActive;
         window.renderPaymentStatus();
     }
 };
@@ -76,20 +79,23 @@ window.switchMemberTab = t => {
     const bL=window.$('btn-member-tab-list'), bA=window.$('btn-member-tab-activities'), bP=window.$('btn-member-tab-positions');
     if(!vL || !vA || !vP || !bL || !bA || !bP) return;
 
+    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+
     [vL, vA, vP].forEach(v => v.classList.add('hidden'));
-    [bL, bA, bP].forEach(b => b.className = "flex-1 py-3 rounded-xl text-sm transition-all text-slate-500 hover:text-slate-700 font-black");
+    [bL, bA, bP].forEach(b => b.className = btnInactive);
 
     if(t === 'list') {
         vL.classList.remove('hidden');
-        bL.className = "flex-1 py-3 rounded-xl text-sm transition-all bg-white text-indigo-600 shadow-sm font-black";
+        bL.className = btnActive;
         window.renderMemberList();
     } else if(t === 'activities') {
         vA.classList.remove('hidden');
-        bA.className = "flex-1 py-3 rounded-xl text-sm transition-all bg-white text-indigo-600 shadow-sm font-black";
+        bA.className = btnActive;
         window.renderActivities();
     } else if(t === 'positions') {
         vP.classList.remove('hidden');
-        bP.className = "flex-1 py-3 rounded-xl text-sm transition-all bg-white text-indigo-600 shadow-sm font-black";
+        bP.className = btnActive;
         window.renderMemberPositions();
     }
 };
@@ -105,10 +111,10 @@ window.switchActivitySubTab = t => {
     if (!vP || !vF || !bP || !bF) return;
 
     [vP, vF, vR].forEach(v => { if (v) v.classList.add('hidden'); });
-    const btnInactive = "flex-1 py-3 rounded-xl text-sm transition-all text-slate-500 hover:text-slate-700 font-black";
+    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
     [bP, bF, bR].forEach(b => { if (b) b.className = btnInactive; });
 
-    const btnActive = "flex-1 py-3 rounded-xl text-sm transition-all bg-white text-emerald-600 shadow-sm font-black";
+    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
 
     if (t === 'photos') {
         vP.classList.remove('hidden');
@@ -130,16 +136,19 @@ window.switchTeamSubTab = t => {
     const bM = window.$('btn-team-tab-match'), bC = window.$('btn-team-tab-calendar');
     if(!vM || !vC || !bM || !bC) return;
     
+    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+
     [vM, vC].forEach(v => v.classList.add('hidden'));
-    [bM, bC].forEach(b => b.className = "flex-1 py-3 rounded-xl text-xs transition-all text-slate-500 hover:text-slate-700 font-black whitespace-nowrap");
+    [bM, bC].forEach(b => b.className = btnInactive);
     
     if(t === 'match') {
         vM.classList.remove('hidden');
-        bM.className = "flex-1 py-3 rounded-xl text-xs transition-all bg-white text-amber-600 shadow-sm font-black whitespace-nowrap";
+        bM.className = btnActive;
         window.renderTeamManagement();
     } else {
         vC.classList.remove('hidden');
-        bC.className = "flex-1 py-3 rounded-xl text-xs transition-all bg-white text-amber-600 shadow-sm font-black whitespace-nowrap";
+        bC.className = btnActive;
         window.renderCalendar();
     }
 };
