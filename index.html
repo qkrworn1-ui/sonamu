@@ -84,10 +84,10 @@
     <meta name="theme-color" content="#1e3a8a">
     
     <!-- 바탕화면 앱 아이콘 및 PWA(웹앱) 설치 지원 -->
-    <link rel="icon" href="assets/images/icon-192.png?v=197" type="image/png" sizes="192x192">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/images/icon-180.png?v=197">
-    <link rel="preload" as="image" href="assets/images/hero_login.jpg?v=197">
-    <link rel="manifest" href="manifest.json?v=197">
+    <link rel="icon" href="assets/images/icon-192.png?v=198" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/images/icon-180.png?v=198">
+    <link rel="preload" as="image" href="assets/images/hero_login.jpg?v=198">
+    <link rel="manifest" href="manifest.json?v=198">
     
     <title>소나무 족구단 통합 관리 시스템</title>
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -106,8 +106,8 @@
         }
     </script>
     <script src="https://unpkg.com/lucide@latest" defer></script>
-    <script src="firebase-config.js?v=197"></script>
-    <link rel="stylesheet" href="style.css?v=197">
+    <script src="firebase-config.js?v=198"></script>
+    <link rel="stylesheet" href="style.css?v=198">
 </head>
 <body class="antialiased text-slate-900">
 
@@ -142,8 +142,8 @@
         </div>
     </div>
 
-    <div id="special-dues-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[2000] hidden items-center justify-center p-5 opacity-0 transition-opacity duration-200"><div class="modal-content bg-white rounded-[2.5rem] p-6 max-w-md w-full shadow-2xl flex flex-col max-h-[90vh]" id="special-dues-modal-content-wrapper"><h3 class="text-xl font-black text-blue-800 mb-6 flex items-center gap-2 border-b border-slate-100 pb-4 shrink-0"><div class="bg-blue-100 p-2 rounded-xl text-blue-600"><i data-lucide="receipt" class="w-5 h-5"></i></div> 특별 비용 청구</h3><div class="overflow-y-auto flex-grow pr-2 space-y-5 font-black nav-scroll" id="special-dues-modal-content"><div><label class="text-[10px] text-slate-500 uppercase block mb-1">청구 내역명</label><input type="text" id="sd-title" class="w-full border-2 border-slate-200 p-3.5 rounded-xl outline-none focus:border-blue-400"></div><div><label class="text-[10px] text-slate-500 uppercase block mb-1">1인당 금액</label><input type="text" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" id="sd-amount" class="w-full border-2 border-slate-200 p-3.5 rounded-xl outline-none focus:border-blue-400"></div><div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 mt-2 flex-grow min-h-0 flex flex-col"><div class="flex justify-between items-center mb-4 shrink-0"><label class="text-[10px] text-slate-500 uppercase">대상자 선택</label><button onclick="window.toggleAllSdMembers()" class="text-[10px] bg-white border border-slate-300 px-3 py-1.5 rounded-lg btn-touch shadow-sm">전체 선택/해제</button></div><div id="sd-member-list" class="grid grid-cols-2 md:grid-cols-3 gap-2.5 text-sm text-slate-700 overflow-y-auto p-1 nav-scroll"></div></div></div><div class="modal-footer flex gap-3 justify-end pt-5 border-t border-slate-100 mt-4 shrink-0"><button onclick="window.closeSpecialDuesModal()" class="flex-1 bg-slate-100 text-slate-600 py-3.5 rounded-2xl font-black">닫기</button><button onclick="window.saveSpecialDues()" class="flex-1 bg-blue-600 text-white py-3.5 rounded-2xl font-black">저장</button></div></div></div>
-    <div id="memo-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[2000] hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200"><div class="modal-content bg-white rounded-[2.5rem] p-6 max-w-md w-full shadow-2xl flex flex-col transform transition-transform duration-200 scale-95" id="memo-modal-content"><div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-4 shrink-0"><h3 class="text-xl font-black text-slate-800 flex items-center gap-2"><div class="bg-purple-100 p-2 rounded-xl text-purple-600"><i data-lucide="clipboard-edit" class="w-5 h-5"></i></div> 훈련 노트</h3><button onclick="window.closeMemoModal()" class="text-slate-400 hover:bg-slate-100 p-2 rounded-xl"><i data-lucide="x"></i></button></div><p class="text-xs font-bold text-slate-500 mb-2 shrink-0" id="memo-modal-subtitle"></p><textarea id="memo-modal-input" class="w-full h-40 border-2 border-slate-200 p-4 rounded-2xl text-sm font-bold text-slate-700 outline-none resize-none mb-4 shadow-inner flex-grow"></textarea><div class="modal-footer"><button onclick="window.saveMemo()" class="w-full bg-purple-600 text-white py-3.5 rounded-2xl font-black shadow-lg btn-touch shrink-0">기록 저장</button></div></div></div>
+    <div id="special-dues-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[2000] hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200"><div class="modal-content bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-5 max-w-md w-full shadow-2xl flex flex-col max-h-[90vh]" id="special-dues-modal-content-wrapper"><h3 class="text-lg font-black text-slate-900 dark:text-white mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-white/10 pb-3 shrink-0"><div class="bg-neutral-900 dark:bg-red-600 p-2 rounded-xl text-white"><i data-lucide="receipt" class="w-4 h-4"></i></div> 특별 비용 청구</h3><div class="overflow-y-auto flex-grow pr-1 space-y-4 font-black nav-scroll" id="special-dues-modal-content"><div><label class="text-[10px] text-slate-500 uppercase block mb-1">청구 내역명</label><input type="text" id="sd-title" class="w-full border border-slate-200 p-3 rounded-xl outline-none"></div><div><label class="text-[10px] text-slate-500 uppercase block mb-1">1인당 금액</label><input type="text" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" id="sd-amount" class="w-full border border-slate-200 p-3 rounded-xl outline-none"></div><div class="bg-slate-50 dark:bg-zinc-950/60 p-4 rounded-2xl border border-slate-200 dark:border-white/10 mt-2 flex-grow min-h-0 flex flex-col"><div class="flex justify-between items-center mb-3 shrink-0"><label class="text-[10px] text-slate-500 uppercase">대상자 선택</label><button onclick="window.toggleAllSdMembers()" class="text-[10px] bg-white border border-slate-300 px-3 py-1.5 rounded-lg btn-touch shadow-sm">전체 선택/해제</button></div><div id="sd-member-list" class="grid grid-cols-2 md:grid-cols-3 gap-2.5 text-sm text-slate-700 overflow-y-auto p-1 nav-scroll"></div></div></div><div class="modal-footer flex gap-2.5 justify-end pt-4 border-t border-slate-100 dark:border-white/10 mt-3 shrink-0"><button onclick="window.closeSpecialDuesModal()" class="flex-1 bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 py-3 rounded-xl font-black text-xs">닫기</button><button onclick="window.saveSpecialDues()" class="flex-1 bg-neutral-900 dark:bg-red-600 text-white py-3 rounded-xl font-black text-xs">저장</button></div></div></div>
+    <div id="memo-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[2000] hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200"><div class="modal-content bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-5 max-w-md w-full shadow-2xl flex flex-col transform transition-transform duration-200 scale-95" id="memo-modal-content"><div class="flex justify-between items-center mb-3 border-b border-slate-100 dark:border-white/10 pb-3 shrink-0"><h3 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2"><div class="bg-neutral-900 dark:bg-red-600 p-2 rounded-xl text-white"><i data-lucide="clipboard-edit" class="w-4 h-4"></i></div> 훈련 노트</h3><button onclick="window.closeMemoModal()" class="text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 p-2 rounded-xl"><i data-lucide="x"></i></button></div><p class="text-xs font-bold text-slate-500 mb-2 shrink-0" id="memo-modal-subtitle"></p><textarea id="memo-modal-input" class="w-full h-40 border border-slate-200 p-3.5 rounded-2xl text-sm font-bold text-slate-700 outline-none resize-none mb-4 flex-grow"></textarea><div class="modal-footer"><button onclick="window.saveMemo()" class="w-full bg-neutral-900 dark:bg-red-600 text-white py-3 rounded-xl font-black text-xs btn-touch shrink-0">기록 저장</button></div></div></div>
     
     <div id="upload-preview-modal" onclick="if(event.target === this) window.closeUploadPreview(false)" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[7000] hidden flex-col opacity-0 transition-opacity duration-300">
         <div class="flex flex-col h-full w-full" onclick="event.stopPropagation()">
@@ -164,7 +164,7 @@
                 <div class="text-center text-white/70 text-[10px] md:text-xs font-bold" id="upload-preview-info">총 0장 투척됨</div>
                 <div class="flex gap-2 w-full max-w-sm mx-auto">
                     <button onclick="window.closeUploadPreview(false)" class="flex-1 bg-slate-700 text-white py-3.5 rounded-xl text-sm font-black transition-colors hover:bg-slate-600 btn-touch shadow-md">업로드 취소</button>
-                    <button onclick="window.confirmPhotoUpload()" class="flex-1 bg-purple-600 text-white py-3.5 rounded-xl text-sm font-black shadow-[0_0_15px_rgba(147,51,234,0.4)] transition-colors hover:bg-purple-500 btn-touch border-b-2 border-purple-800 active:border-b-0 active:translate-y-[2px]">업로드 시작</button>
+                    <button onclick="window.confirmPhotoUpload()" class="flex-1 bg-neutral-900 dark:bg-red-600 text-white py-3 rounded-xl text-xs font-black transition-colors hover:opacity-90 btn-touch">업로드 시작</button>
                 </div>
             </div>
         </div>
@@ -194,7 +194,7 @@
             <!-- [PC/태블릿 전용 좌측 히어로 비주얼 & 브랜딩 영역 (Option 3 Stadium Showcase)] -->
             <div class="hidden md:flex md:w-[52%] lg:w-[56%] xl:w-[60%] h-full min-h-screen flex-col justify-between p-10 lg:p-14 relative overflow-hidden border-r border-white/10 bg-neutral-950">
                 <!-- 히어로 배경 이미지 + 스타디움 조명 오버레이 그라데이션 -->
-                <div class="absolute inset-0 bg-cover bg-center transition-transform duration-1000 scale-105" style="background-image: url('assets/images/hero_login.jpg?v=197'); background-position: center 25%;"></div>
+                <div class="absolute inset-0 bg-cover bg-center transition-transform duration-1000 scale-105" style="background-image: url('assets/images/hero_login.jpg?v=198'); background-position: center 25%;"></div>
                 <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/45 to-transparent"></div>
                 <div class="absolute inset-0 bg-gradient-to-r from-[#09090b]/85 via-transparent to-[#09090b]/90"></div>
                 <div class="absolute inset-0 bg-red-950/20 mix-blend-overlay"></div>
@@ -202,7 +202,7 @@
                 <!-- 상단 엠블럼 뱃지 및 상태 태그 -->
                 <div class="relative z-10 flex items-center justify-between">
                     <div class="flex items-center gap-3.5 bg-black/60 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-red-500/35 shadow-[0_0_25px_rgba(220,38,38,0.25)]">
-                        <div class="w-11 h-11 rounded-full overflow-hidden bg-neutral-950 shadow-lg shadow-red-500/30 ring-2 ring-red-500/70 shrink-0"><img src="assets/images/logo_sonamu.jpg?v=197" alt="소나무 족구단 로고" class="w-full h-full object-cover"></div>
+                        <div class="w-11 h-11 rounded-full overflow-hidden bg-neutral-950 shadow-lg shadow-red-500/30 ring-2 ring-red-500/70 shrink-0"><img src="assets/images/logo_sonamu.jpg?v=198" alt="소나무 족구단 로고" class="w-full h-full object-cover"></div>
                         <div class="flex flex-col">
                             <span class="text-[10px] font-black text-rose-400 tracking-widest uppercase">Official Club App</span>
                             <span class="text-sm font-black text-white tracking-wide leading-none mt-0.5">SONAMU JOKGU TEAM</span>
@@ -267,7 +267,7 @@
                 <!-- [모바일 전용 상단 대형 히어로 비주얼 & 스타디움 네온 커브] -->
                 <div class="w-full md:hidden relative flex flex-col justify-between min-h-[300px] pt-[max(1rem,env(safe-area-inset-top))] pb-7 px-5 overflow-hidden stadium-neon-arc">
                     <!-- 상단 대형 히어로 배경 이미지 (선수 얼굴·유니폼 가시성 확보) -->
-                    <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('assets/images/hero_login.jpg?v=197'); background-position: center 15%;"></div>
+                    <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('assets/images/hero_login.jpg?v=198'); background-position: center 15%;"></div>
                     <!-- 하단만 부드럽게 어둡게 처리해 중앙 유니폼이 선명하게 보이도록 조정 -->
                     <div class="absolute inset-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/15 to-black/35"></div>
 
@@ -275,7 +275,7 @@
                     <div class="w-full flex items-center justify-between relative z-10 mb-28">
                         <div class="flex items-center gap-2 bg-black/55 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-red-500/40 shadow-lg">
                             <div class="w-9 h-9 rounded-full overflow-hidden bg-neutral-950 ring-1 ring-red-500/70 shrink-0">
-                                <img src="assets/images/logo_sonamu.jpg?v=197" alt="소나무 족구단 로고" class="w-full h-full object-cover">
+                                <img src="assets/images/logo_sonamu.jpg?v=198" alt="소나무 족구단 로고" class="w-full h-full object-cover">
                             </div>
                             <span class="text-[10px] font-black text-white tracking-wider pr-1">SONAMU</span>
                         </div>
@@ -299,7 +299,7 @@
                     
                     <!-- [PC 전용 로고 헤더 (모바일에서는 숨김)] -->
                     <div class="hidden md:flex flex-col items-center mb-6">
-                        <div class="w-24 h-24 rounded-full overflow-hidden bg-neutral-950 shadow-[0_0_28px_rgba(239,68,68,0.45)] ring-2 ring-red-500/70 mb-3"><img src="assets/images/logo_sonamu.jpg?v=197" alt="소나무 족구단 로고" class="w-full h-full object-cover"></div>
+                        <div class="w-24 h-24 rounded-full overflow-hidden bg-neutral-950 shadow-[0_0_28px_rgba(239,68,68,0.45)] ring-2 ring-red-500/70 mb-3"><img src="assets/images/logo_sonamu.jpg?v=198" alt="소나무 족구단 로고" class="w-full h-full object-cover"></div>
                         <div class="flex items-center justify-center gap-2 mb-1">
                             <h2 class="text-2xl font-black text-white tracking-tight">소나무 족구단</h2>
                             <span id="login-app-version-pc" onclick="window.forceAppUpdate()" title="버전 정보 및 강제 새로고침" class="cursor-pointer text-[10px] font-bold text-rose-200 bg-neutral-950/85 border border-red-500/35 px-2 py-0.5 rounded-full">v3.9.46</span>
@@ -460,12 +460,12 @@
         <div class="main-bg-blob main-blob-1"></div>
         <div class="main-bg-blob main-blob-2"></div>
 
-        <div class="sticky top-0 z-50 print:hidden flex flex-col w-full px-3 pt-2.5 sm:px-4 sm:pt-4">
-            <header class="main-glass-card p-2.5 sm:p-4 text-slate-900 dark:text-white rounded-2xl sm:rounded-[2rem] relative z-20 w-full flex flex-col gap-2 sm:gap-3">
+        <div class="sticky top-0 z-50 print:hidden flex flex-col w-full px-3 pt-2 sm:px-4 sm:pt-3">
+            <header class="main-glass-card p-2 sm:p-3 text-slate-900 dark:text-white rounded-2xl relative z-20 w-full flex flex-col gap-1.5 sm:gap-2">
                 <div class="flex justify-between items-center w-full">
                     <div class="flex items-center gap-3">
                         <!-- 미니 로고와 타이틀 통합 락업 형태 -->
-                        <div id="main-logo-container" class="mini-logo-container overflow-hidden bg-white p-0"><img src="assets/images/logo_sonamu.jpg?v=197" alt="소나무 족구단 로고" class="w-full h-full object-cover rounded-full"></div>
+                        <div id="main-logo-container" class="mini-logo-container overflow-hidden bg-white p-0"><img src="assets/images/logo_sonamu.jpg?v=198" alt="소나무 족구단 로고" class="w-full h-full object-cover rounded-full"></div>
                         <div class="flex flex-col">
                             <div class="flex items-center gap-2">
                                 <h1 class="text-sm sm:text-base font-black tracking-tight uppercase text-slate-900 dark:text-premium-blue">Sonamu Club</h1>
@@ -483,9 +483,9 @@
                             <i data-lucide="sparkles" class="w-3 h-3"></i>
                             <span id="ai-credit-text" class="hidden sm:inline-block">클라우드 정상</span>
                         </div>
-                        <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme(event)" title="테마 변경 (화이트/블랙)" class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 p-2 sm:p-2.5 rounded-xl text-amber-600 dark:text-amber-200 hover:bg-slate-50 dark:hover:bg-white/10 transition-all btn-touch shadow-2xs dark:shadow-none min-w-[38px] min-h-[38px] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"><i id="theme-icon-m" data-lucide="moon" class="w-4 h-4 pointer-events-none"></i></button>
-                        <button type="button" onclick="window.openMyProfile()" title="내 프로필" class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 p-2 sm:p-2.5 rounded-xl text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-white/10 transition-all btn-touch shadow-2xs dark:shadow-none"><i data-lucide="user" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i></button>
-                        <button type="button" onclick="window.logout()" title="로그아웃" class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 p-2 sm:p-2.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-slate-50 dark:hover:bg-white/10 transition-all btn-touch shadow-2xs dark:shadow-none"><i data-lucide="log-out" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i></button>
+                        <button id="theme-toggle-btn" type="button" onclick="window.toggleTheme(event)" title="테마 변경 (화이트/블랙)" class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 p-2 rounded-xl text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-white/10 transition-all btn-touch min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"><i id="theme-icon-m" data-lucide="moon" class="w-4 h-4 pointer-events-none"></i></button>
+                        <button type="button" onclick="window.openMyProfile()" title="내 프로필" class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 p-2 rounded-xl text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-white/10 transition-all btn-touch min-w-[36px] min-h-[36px] flex items-center justify-center"><i data-lucide="user" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i></button>
+                        <button type="button" onclick="window.logout()" title="로그아웃" class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 p-2 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all btn-touch min-w-[36px] min-h-[36px] flex items-center justify-center"><i data-lucide="log-out" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i></button>
                     </div>
                 </div>
 
@@ -718,7 +718,7 @@
                                 <label class="text-[10px] text-slate-500 mb-1 block ml-1">운동 시간 수정</label>
                                 <input type="text" id="vote-team-edit-time" placeholder="예: 08:00 ~ 13:00" class="w-full border p-2.5 rounded-lg text-sm outline-none focus:border-indigo-400">
                             </div>
-                            <button onclick="window.saveVoteTeamEdit()" class="w-full sm:w-auto bg-indigo-600 text-white font-black text-sm px-4 py-2.5 rounded-lg hover:bg-indigo-700 transition-colors btn-touch">변경 저장</button>
+                            <button onclick="window.saveVoteTeamEdit()" class="w-full sm:w-auto bg-neutral-900 dark:bg-red-600 text-white font-black text-xs px-4 py-2.5 rounded-xl hover:opacity-90 transition-all btn-touch">변경 저장</button>
                         </div>
                     </div>
                     <div id="vote-team-action-container"></div>
@@ -815,7 +815,7 @@
                                 </h3>
                                 <p class="text-[10px] md:text-xs text-slate-400 font-bold ml-1">대회, 야유회 등의 일정을 한눈에 확인해 보세요!</p>
                             </div>
-                            <button onclick="window.openAddCalendarEvent()" id="btn-add-calendar-event" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-5 py-3 rounded-xl shadow-lg transition-all font-black text-xs md:text-sm flex items-center justify-center gap-1.5 btn-touch border-b-4 border-amber-700 active:border-b-0 active:translate-y-[2px]">
+                            <button onclick="window.openAddCalendarEvent()" id="btn-add-calendar-event" class="hidden bg-neutral-900 dark:bg-red-600 hover:opacity-90 text-white px-4 py-2.5 rounded-xl shadow-sm transition-all font-black text-xs flex items-center justify-center gap-1.5 btn-touch">
                                 <i data-lucide="calendar-plus" class="w-4 h-4"></i> 일정 등록
                             </button>
                         </div>
@@ -936,7 +936,7 @@
                         </div>
                         <div class="flex flex-col sm:flex-row items-center gap-3">
                             <div class="bg-white/5 border border-white/10 px-4 py-2 rounded-xl text-indigo-200 text-[9px] font-black tracking-wider uppercase whitespace-nowrap">Status: Synchronized</div>
-                            <button onclick="window.syncMileageHistory()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-[10px] font-black shadow-lg transition-all flex items-center gap-2 group">
+                            <button onclick="window.syncMileageHistory()" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2.5 rounded-xl text-[11px] font-black shadow-sm transition-all flex items-center gap-2 group">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 group-hover:rotate-180 transition-transform duration-500"></i>
                                 기록 전수 조사 및 실시간 동기화
                             </button>
@@ -1019,7 +1019,7 @@
                                     <div class="flex-1 min-w-0">
                                         <div class="text-[11px] font-black text-slate-700 mb-1.5">회원 프로필 사진</div>
                                         <div class="flex flex-wrap gap-1.5">
-                                            <button type="button" onclick="window.openMemberGalleryPicker()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-black shadow-sm flex items-center gap-1 transition-all btn-touch">
+                                            <button type="button" onclick="window.openMemberGalleryPicker()" class="px-2.5 py-1.5 rounded-lg bg-neutral-900 dark:bg-red-600 hover:opacity-90 text-white text-[11px] font-black shadow-sm flex items-center gap-1 transition-all btn-touch">
                                                 <i data-lucide="images" class="w-3.5 h-3.5"></i> 갤러리에서 얼굴 선택
                                             </button>
                                             <button type="button" onclick="window.$('m-photo-file')?.click()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-black shadow-sm flex items-center gap-1 cursor-pointer transition-all btn-touch">
@@ -1361,7 +1361,7 @@
 
                 <!-- 1. 추억 사진첩 콘텐츠 영역 -->
                 <div id="activity-photos-view" class="bg-white dark:bg-zinc-900 p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 shadow-sm relative overflow-hidden">
-                    <div class="absolute -right-4 -top-8 opacity-[0.03] text-purple-900 pointer-events-none"><i data-lucide="camera" style="width: 180px; height: 180px;"></i></div>
+                    <div class="hidden"></div>
                     <div class="flex justify-between items-end mb-6 border-b border-slate-100 pb-4 relative z-10">
                         <div>
                             <h3 class="text-xl md:text-2xl text-slate-800 flex items-center gap-2 mb-1"><div class="bg-purple-100 p-2 rounded-xl text-purple-600 shadow-sm"><i data-lucide="camera" class="w-5 h-5 md:w-6 md:h-6"></i></div> 추억 사진첩</h3>
@@ -1369,7 +1369,7 @@
                         </div>
                         <div class="relative shrink-0 group">
                             <input type="file" id="photo-upload-input" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 peer" onchange="window.previewSelectedPhotos(event)">
-                            <div class="bg-purple-600 text-white px-4 md:px-5 py-2 md:py-3 rounded-xl shadow-lg border-b-4 border-purple-800 peer-hover:bg-purple-500 peer-hover:translate-y-0.5 peer-hover:border-b-2 peer-active:translate-y-1 peer-active:border-b-0 transition-all font-black text-xs md:text-sm flex items-center justify-center gap-1.5 pointer-events-none relative z-10 w-full h-full">
+                            <div class="bg-neutral-900 dark:bg-red-600 text-white px-4 py-2.5 rounded-xl shadow-sm peer-hover:opacity-90 transition-all font-black text-xs flex items-center justify-center gap-1.5 pointer-events-none relative z-10 w-full h-full">
                                 <i data-lucide="upload" class="w-4 h-4"></i> 사진올리기
                             </div>
                         </div>
@@ -1426,7 +1426,7 @@
 
                 <!-- 3. 족구규칙 콘텐츠 영역 -->
                 <div id="activity-rules-view" class="hidden bg-white p-6 md:p-8 rounded-[2rem] border border-slate-200 shadow-sm relative overflow-hidden">
-                    <div class="absolute -right-4 -top-8 opacity-[0.03] text-emerald-900 pointer-events-none"><i data-lucide="award" style="width: 180px; height: 180px;"></i></div>
+                    <div class="hidden"></div>
                     
                     <!-- 헤더 -->
                     <div class="flex justify-between items-end mb-6 border-b border-slate-100 pb-4 relative z-10">
@@ -1614,24 +1614,24 @@
 <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar/dist/korean-lunar-calendar.min.js"></script>
 
 <!-- 분리된 어플리케이션 로직 -->
-<script src="src/js/01_kakao_optimization.js?v=197"></script>
-<script src="src/js/02_env_version.js?v=197"></script>
-<script src="src/js/03_init_utils.js?v=197"></script>
-<script src="src/js/04_scope_adjust.js?v=197"></script>
-<script src="src/js/05_mileage_engine.js?v=197"></script>
-<script src="src/js/06_common_ui_utils.js?v=197"></script>
-<script src="src/js/07_firebase_init.js?v=197"></script>
-<script src="src/js/08_auth_logic.js?v=197"></script>
-<script src="src/js/09_navigation_sync.js?v=197"></script>
-<script src="src/js/10_dashboard_logic.js?v=197"></script>
-<script src="src/js/11_vote_logic.js?v=197"></script>
-<script src="src/js/12_team_mgmt.js?v=197"></script>
-<script src="src/js/13_finance_logic.js?v=197"></script>
-<script src="src/js/14_member_mgmt.js?v=197"></script>
-<script src="src/js/15_board_logic.js?v=197"></script>
-<script src="src/js/16_gallery_report.js?v=197"></script>
-<script src="src/js/17_calendar_logic.js?v=197"></script>
-<script src="src/js/18_member_positions.js?v=197"></script>
+<script src="src/js/01_kakao_optimization.js?v=198"></script>
+<script src="src/js/02_env_version.js?v=198"></script>
+<script src="src/js/03_init_utils.js?v=198"></script>
+<script src="src/js/04_scope_adjust.js?v=198"></script>
+<script src="src/js/05_mileage_engine.js?v=198"></script>
+<script src="src/js/06_common_ui_utils.js?v=198"></script>
+<script src="src/js/07_firebase_init.js?v=198"></script>
+<script src="src/js/08_auth_logic.js?v=198"></script>
+<script src="src/js/09_navigation_sync.js?v=198"></script>
+<script src="src/js/10_dashboard_logic.js?v=198"></script>
+<script src="src/js/11_vote_logic.js?v=198"></script>
+<script src="src/js/12_team_mgmt.js?v=198"></script>
+<script src="src/js/13_finance_logic.js?v=198"></script>
+<script src="src/js/14_member_mgmt.js?v=198"></script>
+<script src="src/js/15_board_logic.js?v=198"></script>
+<script src="src/js/16_gallery_report.js?v=198"></script>
+<script src="src/js/17_calendar_logic.js?v=198"></script>
+<script src="src/js/18_member_positions.js?v=198"></script>
 
 <div id="team-event-modal" class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center opacity-0 hidden transition-all duration-300 z-[999]">
     <div class="modal-content bg-white w-[95%] max-w-sm sm:max-w-md p-6 rounded-[2.5rem] shadow-2xl scale-95 transition-all duration-300 transform-gpu overflow-y-auto max-h-[95vh] relative">
@@ -2139,7 +2139,7 @@
     </div>
     <!-- [회원 프로필: 갤러리 사진 선택 모달] -->
     <div id="member-gallery-picker-modal" onclick="if(event.target===this) window.closeMemberGalleryPicker()" class="fixed inset-0 z-[200] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-        <div onclick="event.stopPropagation()" class="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div onclick="event.stopPropagation()" class="bg-white dark:bg-zinc-900 dark:border dark:border-white/10 w-full max-w-2xl rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
             <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
                 <div>
                     <h3 class="text-lg font-black text-slate-800 flex items-center gap-2"><i data-lucide="images" class="w-5 h-5 text-blue-600"></i> 갤러리에서 사진 선택</h3>
@@ -2153,7 +2153,7 @@
 
     <!-- [회원 프로필: 얼굴 영역 맞춤(크롭) 모달] -->
     <div id="member-face-crop-modal" onclick="if(event.target===this) window.closeMemberFaceCrop()" class="fixed inset-0 z-[210] hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-        <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-[2rem] shadow-2xl overflow-hidden flex flex-col">
+        <div onclick="event.stopPropagation()" class="bg-white dark:bg-zinc-900 dark:border dark:border-white/10 w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
             <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                 <div>
                     <h3 class="text-lg font-black text-slate-800 flex items-center gap-2"><i data-lucide="scan-face" class="w-5 h-5 text-blue-600"></i> 얼굴 영역 맞춤</h3>
@@ -2176,7 +2176,7 @@
                 </div>
                 <div class="w-full flex gap-2.5 pt-1">
                     <button type="button" onclick="window.closeMemberFaceCrop()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-600 font-black text-sm hover:bg-slate-200 transition-colors">취소</button>
-                    <button type="button" id="btn-apply-face-crop" onclick="window.applyMemberFaceCrop()" class="flex-[2] py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow-lg transition-all flex items-center justify-center gap-1.5">
+                    <button type="button" id="btn-apply-face-crop" onclick="window.applyMemberFaceCrop()" class="flex-[2] py-3 rounded-xl bg-neutral-900 dark:bg-red-600 hover:opacity-90 text-white font-black text-xs shadow-sm transition-all flex items-center justify-center gap-1.5">
                         <i data-lucide="check" class="w-4 h-4"></i> 이 얼굴로 프로필 등록
                     </button>
                 </div>

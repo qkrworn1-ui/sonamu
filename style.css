@@ -16,8 +16,9 @@
         }
         .dark .sticky-col { background-color: #1e293b !important; border-right-color: #334155; }
         @media (max-width: 640px) { .sticky-col { min-width: 60px; } }
-        input, select, button, textarea { min-height: 44px; border-radius: 12px !important; outline: none; border: 1px solid #cbd5e1; background-color: #ffffff; transition: all 0.2s; font-size: 13px; }
-        input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+        input, select, button, textarea { min-height: 44px; border-radius: 14px !important; outline: none; border: 1px solid #e2e8f0; background-color: #ffffff; transition: all 0.2s; font-size: 13px; }
+        input:focus, select:focus, textarea:focus { border-color: #18181b; box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.1); }
+        html.dark input:focus, html.dark select:focus, html.dark textarea:focus { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2) !important; }
         .btn-touch:active { transform: scale(0.96); opacity: 0.8; } .btn-touch { transition: all 0.15s ease; cursor: pointer; }
         #login-overlay { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background-color: #020617; }
         #main-app { display: none; flex-direction: column; min-height: 100dvh; padding-bottom: 120px; }
@@ -116,66 +117,67 @@
             border-color: #cbd5e1 !important;
         }
         html:not(.dark) header .mini-logo-container {
-            background: #eff6ff !important;
-            border: 1.5px solid #bfdbfe !important;
-            box-shadow: 0 1px 3px rgba(59, 130, 246, 0.15) !important;
+            background: #f4f4f5 !important;
+            border: 1.5px solid #e4e4e7 !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
         }
         html:not(.dark) header .mini-logo-container i,
         html:not(.dark) header .mini-logo-container svg {
-            color: #2563eb !important;
+            color: #18181b !important;
         }
         html:not(.dark) header .text-premium-blue {
-            color: #0f172a !important;
+            color: #09090b !important;
             filter: none !important;
             text-shadow: none !important;
             font-weight: 900 !important;
         }
         html:not(.dark) #main-app-version {
-            background-color: #eff6ff !important;
-            color: #2563eb !important;
-            border: 1px solid #bfdbfe !important;
+            background-color: #f4f4f5 !important;
+            color: #18181b !important;
+            border: 1px solid #e4e4e7 !important;
             font-weight: 900 !important;
         }
         html:not(.dark) #header-account-name {
-            color: #334155 !important;
+            color: #52525b !important;
             font-weight: 800 !important;
         }
         html:not(.dark) header .flex-col i[data-lucide="user"],
         html:not(.dark) header .flex-col svg.lucide-user {
-            color: #64748b !important;
+            color: #71717a !important;
         }
         html:not(.dark) #ai-credit-status {
-            background: #eff6ff !important;
-            border: 1px solid #bfdbfe !important;
-            color: #2563eb !important;
+            background: #f4f4f5 !important;
+            border: 1px solid #e4e4e7 !important;
+            color: #18181b !important;
         }
         html:not(.dark) header button {
             background-color: #ffffff !important;
-            border: 1px solid #e2e8f0 !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+            border: 1px solid #e4e4e7 !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+            color: #3f3f46 !important;
         }
         html:not(.dark) header button:hover {
-            background-color: #f8fafc !important;
-            border-color: #cbd5e1 !important;
+            background-color: #f4f4f5 !important;
+            border-color: #d4d4d8 !important;
         }
         html:not(.dark) header button:has(#theme-icon-m),
         html:not(.dark) header button[title*="테마"] {
-            color: #d97706 !important;
+            color: #18181b !important;
         }
         html:not(.dark) header button[title*="프로필"] {
-            color: #2563eb !important;
+            color: #18181b !important;
         }
         html:not(.dark) header button[title*="로그아웃"] {
-            color: #e11d48 !important;
+            color: #dc2626 !important;
         }
         html:not(.dark) header .bg-black\/20,
         html:not(.dark) header .bg-black\/20 {
-            background-color: #f8fafc !important;
-            border: 1px solid #e2e8f0 !important;
-            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+            background-color: #f4f4f5 !important;
+            border: 1px solid #e4e4e7 !important;
+            box-shadow: none !important;
         }
         html:not(.dark) header .text-blue-500\/80 {
-            color: #2563eb !important;
+            color: #dc2626 !important;
         }
         html:not(.dark) header .ticker-text,
         html:not(.dark) #header-visitors-text {
@@ -191,6 +193,8 @@
 
         /* 카드 및 컨테이너 배경 및 기본 텍스트 */
         html.dark .bg-white { background-color: #141418 !important; border-color: rgba(255,255,255,0.08) !important; color: #fafafa !important; }
+        html.dark .modal-content { background-color: #141418 !important; border: 1px solid rgba(255,255,255,0.1) !important; color: #fafafa !important; }
+        html.dark input, html.dark select, html.dark textarea { background-color: #18181b !important; border-color: rgba(255,255,255,0.12) !important; color: #fafafa !important; }
         html.dark .bg-slate-50, html.dark .bg-gray-50, html.dark .bg-zinc-50 { background-color: #111115 !important; color: #fafafa !important; }
         html.dark .bg-slate-100, html.dark .bg-gray-100, html.dark .bg-zinc-100 { background-color: #1c1c22 !important; color: #fafafa !important; }
         html.dark .bg-slate-200, html.dark .bg-gray-200 { background-color: #27272f !important; color: #fafafa !important; }
