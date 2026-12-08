@@ -1336,3 +1336,143 @@ window.shareUniformRoster = async () => {
     }
     await window.copyUniformRoster();
 };
+
+// --- Member Summary (회원 요약 - 준회원까지) Modal & Share ---
+function getMemberSummaryList(ignoreSearch = false) {
+    const base = (members || []).filter(m => m.role !== '파트너' && m.role !== '초청선수');
+    const sorted = window.getSortedMembers ? window.getSortedMembers(base) : [...base];
+    if (ignoreSearch) return sorted;
+    const q = (window.$('member-summary-search')?.value || '').trim().toLowerCase();
+    if (!q) return sorted;
+    return sorted.filter(m => {
+        const hay = `${m.name || ''} ${m.role || ''} ${m.position || ''} ${m.division || ''} ${m.phone || ''} ${m.backNo || ''}`.toLowerCase();
+        return hay.includes(q);
+    });
+}
+
+window.openMemberSummaryModal = () => {
+    const modal = window.$('member-summary-modal');
+    if (!modal) return;
+    const searchEl = window.$('member-summary-search');
+    if (searchEl) searchEl.value = '';
+    window.renderMemberSummary();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.scheduleLucideIcons) window.scheduleLucideIcons();
+};
+
+window.closeMemberSummaryModal = () => {
+    const modal = window.$('member-summary-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+};
+
+window.renderMemberSummary = () => {
+    const allList = getMemberSummaryList(true);
+    const list = getMemberSummaryList(false);
+    const includePhone = !!window.$('member-summary-include-phone')?.checked;
+
+    const assocCount = allList.filter(m => m.role === '준회원').length;
+    const regularCount = allList.length - assocCount;
+
+    const subtitleEl = window.$('member-summary-subtitle');
+    if (subtitleEl) {
+        subtitleEl.textContent = `총 ${allList.length}명 · 정규회원 ${regularCount}명 · 준회원 ${assocCount}명 (파트너 제외)`;
+    }
+
+    const statsEl = window.$('member-summary-stats');
+    if (statsEl) {
+        const posCounts = {};
+        allList.forEach(m => {
+            const p = m.position || '미지정';
+            posCounts[p] = (posCounts[p] || 0) + 1;
+        });
+        const posOrder = ['공격수', '세터', '좌수비', '우수비', '미지정'];
+        const chips = posOrder
+            .filter(p => posCounts[p])
+            .map(p => `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200">${window.escapeHtml(p)} ${posCounts[p]}명</span>`);
+        statsEl.innerHTML = chips.join('');
+    }
+
+    const listEl = window.$('member-summary-list');
+    if (!listEl) return;
+    if (!list.length) {
+        listEl.innerHTML = `<div class="py-12 text-center text-xs font-bold text-slate-400 dark:text-zinc-500">조건에 맞는 회원이 없습니다.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = list.map((m, idx) => {
+        const rawNo = String(m.backNo || '').trim();
+        const noText = rawNo ? `No.${rawNo.padStart(2, '0')}` : `#${idx + 1}`;
+        const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, 'w-9 h-9', 'text-xs') : '';
+        const roleColor = (typeof roleColors !== 'undefined' && roleColors[m.role]) ? roleColors[m.role] : '#334155';
+        const statusHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
+        const metaParts = [m.position || '포지션 미정', m.division || '', includePhone ? (m.phone || '-') : ''].filter(Boolean);
+
+        return `<div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/10 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2.5 shadow-sm">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span class="text-[11px] font-black text-slate-500 dark:text-zinc-400 min-w-[42px] text-center shrink-0">${window.escapeHtml(noText)}</span>
+                ${avatarHtml}
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">${window.escapeHtml(m.name || '')}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded font-black text-white leading-none" style="background-color:${roleColor}">${window.escapeHtml(m.role || '')}</span>
+                        ${statusHtml}
+                    </div>
+                    <div class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 truncate mt-0.5">${metaParts.map(v => window.escapeHtml(v)).join(' · ')}</div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+    if (window.scheduleLucideIcons) window.scheduleLucideIcons();
+};
+
+function buildMemberSummaryShareText() {
+    const list = getMemberSummaryList(false);
+    const includePhone = !!window.$('member-summary-include-phone')?.checked;
+    const assocCount = list.filter(m => m.role === '준회원').length;
+    const regularCount = list.length - assocCount;
+
+    const lines = [
+        `[소나무 족구단 회원 요약]`,
+        `총 ${list.length}명 (정규회원 ${regularCount}명 · 준회원 ${assocCount}명)`,
+        ``
+    ];
+    list.forEach((m, i) => {
+        const rawNo = String(m.backNo || '').trim();
+        const noTag = rawNo ? `[No.${rawNo.padStart(2, '0')}] ` : '';
+        const info = [m.role || '회원', m.position || '', m.division || ''].filter(Boolean).join(' · ');
+        const phoneStr = includePhone && m.phone ? ` / ${m.phone}` : '';
+        const statusStr = (m.status && m.status !== '활동') ? ` (${m.status})` : '';
+        lines.push(`${i + 1}. ${noTag}${m.name || ''}${statusStr} (${info})${phoneStr}`);
+    });
+    return lines.join('\n');
+}
+
+window.copyMemberSummary = async () => {
+    const text = buildMemberSummaryShareText();
+    const ok = await copyTextFallback(text);
+    if (ok) {
+        window.showToast("회원 요약 목록이 복사되었습니다! 카카오톡 등에 붙여넣어 공유하세요.");
+    } else {
+        window.showAlert("복사에 실패했습니다.");
+    }
+};
+
+window.shareMemberSummary = async () => {
+    const text = buildMemberSummaryShareText();
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (navigator.share && isMobile) {
+        try {
+            await navigator.share({
+                title: '소나무 족구단 회원 요약',
+                text
+            });
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+    }
+    await window.copyMemberSummary();
+};
