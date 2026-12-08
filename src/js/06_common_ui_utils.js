@@ -922,11 +922,15 @@ window.saveData = async (type = 'all', msg = false, force = false, forceData = n
                 
                 // 운동 일정 병합 (중요: 투표 내역 votes, vDate, guestCounts, guestNames 등 깊은 병합)
                 const mergedEvents = mergeData(teamEvents, curD.teamEvents, ['votes', 'vDate', 'proxyVotes', 'pastVotes', 'pastVDates', 'guestCounts', 'guestNames']);
+                const localCalEvents = (typeof window.calendarEvents !== 'undefined' && Array.isArray(window.calendarEvents)) ? window.calendarEvents : (calendarEvents || []);
+                const mergedCalendarEvents = mergeData(localCalEvents, curD.calendarEvents, [], window._deletedCalendarEventIds || []);
+                calendarEvents = mergedCalendarEvents;
+                window.calendarEvents = mergedCalendarEvents;
                 
                 const updateD = { 
                     teamEvents: mergedEvents,
                     luckyWinners: { ...(curD.luckyWinners || {}), ...(luckyWinners || {}) },
-                    calendarEvents: calendarEvents || [],
+                    calendarEvents: mergedCalendarEvents,
                     updatedAt: ts 
                 };
                 tx.set(docSports, updateD, { merge: true });

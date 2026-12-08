@@ -472,6 +472,7 @@ window.startCloudSync = async () => {
                 matchHistory = d.matchHistory || [];
                 luckyWinners = d.luckyWinners || {};
                 calendarEvents = d.calendarEvents || [];
+                window.calendarEvents = calendarEvents;
 
                 const td = window.getTodayString();
                 const purgeDate = new Date(); 
@@ -601,7 +602,7 @@ window.startCloudSync = async () => {
                     await window.saveData('sports', false); // No prompt
                 }
             } else {
-                teamEvents = []; matchHistory = []; dbSizes.sports = 0;
+                teamEvents = []; matchHistory = []; calendarEvents = []; window.calendarEvents = calendarEvents; dbSizes.sports = 0;
             }
             checkInitComplete('sports');
             if(document.documentElement.classList.contains('app-loaded')) window.scheduleUpdateUI();

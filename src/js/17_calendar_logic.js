@@ -397,6 +397,7 @@ window.confirmSaveCalendarEvent = async () => {
         };
         if (!window.calendarEvents) window.calendarEvents = [];
         window.calendarEvents.push(e);
+        if (typeof calendarEvents !== 'undefined') calendarEvents = window.calendarEvents;
         window.showToast("새 일정이 등록되었습니다.");
     }
     
@@ -417,7 +418,12 @@ window.deleteCalendarEvent = () => {
         if (window.isSavingData) return;
         window.isSavingData = true;
         
+        if (!window._deletedCalendarEventIds) window._deletedCalendarEventIds = [];
+        if (!window._deletedCalendarEventIds.includes(editingCalendarEventId)) {
+            window._deletedCalendarEventIds.push(editingCalendarEventId);
+        }
         window.calendarEvents = (window.calendarEvents || []).filter(e => e.id !== editingCalendarEventId);
+        if (typeof calendarEvents !== 'undefined') calendarEvents = window.calendarEvents;
         
         window.closeCalendarEventModal();
         window.renderCalendar();
