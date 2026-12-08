@@ -763,30 +763,30 @@ window.getPositionFrameMeta = (position) => {
     const pos = String(position || '').trim();
     const map = {
         '공격수': {
-            grad: 'from-rose-500 via-red-500 to-orange-500',
-            glow: 'shadow-[0_0_10px_rgba(244,63,94,0.35)]',
-            badgeBg: 'bg-rose-600',
+            grad: 'from-red-600 via-rose-500 to-pink-500',
+            glow: 'shadow-[0_0_10px_rgba(225,29,72,0.42)]',
+            badgeBg: 'bg-red-600',
             emoji: '🔥',
             label: '공격수'
         },
         '세터': {
-            grad: 'from-blue-500 via-sky-500 to-cyan-400',
-            glow: 'shadow-[0_0_10px_rgba(59,130,246,0.35)]',
+            grad: 'from-blue-600 via-sky-500 to-cyan-400',
+            glow: 'shadow-[0_0_10px_rgba(59,130,246,0.38)]',
             badgeBg: 'bg-blue-600',
             emoji: '⚡',
             label: '세터'
         },
         '좌수비': {
             grad: 'from-emerald-500 via-teal-500 to-green-400',
-            glow: 'shadow-[0_0_10px_rgba(16,185,129,0.35)]',
+            glow: 'shadow-[0_0_10px_rgba(16,185,129,0.38)]',
             badgeBg: 'bg-emerald-600',
             emoji: '🛡️',
             label: '좌수비'
         },
         '우수비': {
-            grad: 'from-amber-400 via-orange-500 to-yellow-500',
-            glow: 'shadow-[0_0_10px_rgba(245,158,11,0.35)]',
-            badgeBg: 'bg-amber-500',
+            grad: 'from-violet-600 via-purple-500 to-fuchsia-500',
+            glow: 'shadow-[0_0_10px_rgba(139,92,246,0.4)]',
+            badgeBg: 'bg-violet-600',
             emoji: '⚔️',
             label: '우수비'
         }
