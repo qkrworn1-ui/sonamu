@@ -361,9 +361,32 @@ window.updateDashboard = () => {
                 headerPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>🚫 운동 불참 투표 완료</span>';
             }
         }
+
+        // 대시보드 다음 운동 카드 내 원터치 투표 버튼 렌더링
+        const qVoteBox = window.$('dashboard-quick-vote-btns');
+        if (qVoteBox) {
+            if (curUid === 'master') {
+                qVoteBox.innerHTML = '';
+            } else {
+                const choices = [
+                    { key: 'attend', label: '참석', matches: ['attend', '참석'] },
+                    { key: 'late', label: '늦참', matches: ['late', '늦참', '지각'] },
+                    { key: 'absent', label: '불참', matches: ['absent', '불참'] },
+                    { key: 'pending', label: '미정', matches: ['pending', '미정'] }
+                ];
+                qVoteBox.innerHTML = choices.map(ch => {
+                    const isSelected = ch.matches.includes(userVote);
+                    const cls = isSelected
+                        ? 'bg-red-600 text-white border-red-600 shadow-md shadow-red-600/25'
+                        : 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-zinc-700';
+                    return `<button type="button" onclick="window.castVoteTeam('${ch.key}', '${vTeam.id}', '${nextDateStr}')" class="py-2.5 rounded-xl border text-xs font-black transition-all active:scale-95 ${cls}">${ch.label}</button>`;
+                }).join('');
+            }
+        }
     } else {
         if (window.$('dashboard-next-title')) window.$('dashboard-next-title').innerText = '예정된 다음 운동 일정이 없습니다.';
         if (window.$('dashboard-next-dday')) window.$('dashboard-next-dday').innerText = '일정 없음';
+        if (window.$('dashboard-quick-vote-btns')) window.$('dashboard-quick-vote-btns').innerHTML = '';
         if (window.$('dashboard-header-vote-pill')) {
             window.$('dashboard-header-vote-pill').className = "inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 text-xs font-black shadow-sm";
             window.$('dashboard-header-vote-pill').innerHTML = '<span>일정 없음</span>';
