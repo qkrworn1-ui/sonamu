@@ -21,6 +21,8 @@ window.closeAccountSelectModal = () => window.closeModal('account-select-modal',
 const incomeAccountsList = ['월회비', '년회비', '찬조금(회원)', '특별찬조(비회원)', '대회참가비', '행사참가비', '면제', '식대(개별납부)', '은행이자및캐쉬백', '상금/대체입금', '직접입력'];
 const expenseAccountsList = ['식대', '생수및간식', '용품', '대회참가비', '대한족구협회비', '구리시족구협회비', '찬조금', '경조사비', '행사준비비', '직접입력'];
 
+const tournamentSubTypes = ['시장기', '의장기', '협회장기', '외부대회'];
+
 window.openAccountSelectModal = (type) => {
     const m = window.$('account-select-modal');
     if(m) { m.classList.remove('hidden'); m.classList.add('flex'); setTimeout(() => m.classList.add('opacity-100'), 10); }
@@ -29,8 +31,25 @@ window.openAccountSelectModal = (type) => {
     
     window.setHtml('account-select-list', accounts.map(a => {
         const isCustom = a === '직접입력';
-        return `<button onclick="window.selectAccount('${type}', '${a}')" class="bg-slate-50 border border-slate-200 py-3.5 px-2 rounded-xl font-black text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors btn-touch text-sm text-center shadow-sm w-full ${isCustom ? 'col-span-2 bg-slate-100' : ''}">${a}</button>`;
+        const isTournament = a === '대회참가비';
+        const onClick = isTournament
+            ? `window.openTournamentAccountSubList('${type}')`
+            : `window.selectAccount('${type}', '${a}')`;
+        const label = isTournament ? `${a} ›` : a;
+        return `<button onclick="${onClick}" class="bg-slate-50 border border-slate-200 py-3.5 px-2 rounded-xl font-black text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors btn-touch text-sm text-center shadow-sm w-full ${isCustom ? 'col-span-2 bg-slate-100' : ''}">${label}</button>`;
     }).join(''));
+    if(window.lucide) window.lucide.createIcons();
+};
+
+window.openTournamentAccountSubList = (type) => {
+    window.setText('account-modal-title', `${type === 'income' ? '수입' : '지출'} · 대회참가비 구분`);
+    const subButtons = tournamentSubTypes.map(sub => {
+        const val = `대회참가비(${sub})`;
+        return `<button onclick="window.selectAccount('${type}', '${val}')" class="bg-purple-50 border border-purple-200 py-3.5 px-2 rounded-xl font-black text-purple-800 hover:bg-purple-100 hover:border-purple-300 transition-colors btn-touch text-sm text-center shadow-sm w-full">${sub}</button>`;
+    }).join('');
+    const generalBtn = `<button onclick="window.selectAccount('${type}', '대회참가비')" class="col-span-2 bg-slate-50 border border-slate-200 py-3 px-2 rounded-xl font-black text-slate-600 hover:bg-slate-100 transition-colors btn-touch text-xs text-center w-full">대회참가비 (구분 없음)</button>`;
+    const backBtn = `<button onclick="window.openAccountSelectModal('${type}')" class="col-span-2 bg-slate-100 border border-slate-200 py-2.5 px-2 rounded-xl font-black text-slate-500 hover:bg-slate-200 transition-colors btn-touch text-xs text-center w-full">← 항목 목록으로 돌아가기</button>`;
+    window.setHtml('account-select-list', subButtons + generalBtn + backBtn);
     if(window.lucide) window.lucide.createIcons();
 };
 

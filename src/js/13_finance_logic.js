@@ -233,7 +233,7 @@ window.editTransaction = id => {
         const expenseList = ['식대', '생수및간식', '용품', '대회참가비', '대한족구협회비', '구리시족구협회비', '찬조금', '경조사비', '행사준비비', '직접입력'];
         const list = c === 'income' ? incomeList : expenseList;
         
-        if (list.includes(t.type)) {
+        if (list.includes(t.type) || String(t.type || '').startsWith('대회참가비(')) {
             accInput.value = t.type;
             accDisplay.innerText = t.type;
             accInput.classList.add('hidden');
