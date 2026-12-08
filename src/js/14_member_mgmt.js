@@ -759,8 +759,57 @@ window._applyAvatarImgCropStyle = (imgEl, photoPos, photoCrop) => {
     }
 };
 
+window.getPositionFrameMeta = (position) => {
+    const pos = String(position || '').trim();
+    const map = {
+        '공격수': {
+            grad: 'from-rose-500 via-red-500 to-orange-500',
+            glow: 'shadow-[0_0_10px_rgba(244,63,94,0.35)]',
+            badgeBg: 'bg-rose-600',
+            emoji: '🔥',
+            label: '공격수'
+        },
+        '세터': {
+            grad: 'from-blue-500 via-sky-500 to-cyan-400',
+            glow: 'shadow-[0_0_10px_rgba(59,130,246,0.35)]',
+            badgeBg: 'bg-blue-600',
+            emoji: '⚡',
+            label: '세터'
+        },
+        '좌수비': {
+            grad: 'from-emerald-500 via-teal-500 to-green-400',
+            glow: 'shadow-[0_0_10px_rgba(16,185,129,0.35)]',
+            badgeBg: 'bg-emerald-600',
+            emoji: '🛡️',
+            label: '좌수비'
+        },
+        '우수비': {
+            grad: 'from-amber-400 via-orange-500 to-yellow-500',
+            glow: 'shadow-[0_0_10px_rgba(245,158,11,0.35)]',
+            badgeBg: 'bg-amber-500',
+            emoji: '⚔️',
+            label: '우수비'
+        }
+    };
+    return map[pos] || {
+        grad: 'from-slate-200 to-slate-300 dark:from-zinc-700 dark:to-zinc-800',
+        glow: '',
+        badgeBg: '',
+        emoji: '',
+        label: ''
+    };
+};
+
 window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9', textClass = 'text-xs') => {
     if (!m) return '';
+    const frame = window.getPositionFrameMeta(m.position);
+    const isTiny = /\bw-[67]\b/.test(sizeClass);
+    const padCls = isTiny ? 'p-[1.5px]' : 'p-[2.5px]';
+    const badgeHtml = frame.emoji
+        ? `<span class="pointer-events-none absolute -bottom-0.5 -right-0.5 ${isTiny ? 'w-3.5 h-3.5 text-[7px]' : 'w-4 h-4 text-[9px]'} rounded-full ${frame.badgeBg} text-white border border-white dark:border-zinc-900 flex items-center justify-center shadow-sm leading-none">${frame.emoji}</span>`
+        : '';
+    const titlePos = frame.label ? ` · ${frame.label}` : '';
+
     if (m.photoUrl) {
         let imgTag = '';
         if (m.photoCrop && typeof m.photoCrop.w === 'number') {
@@ -770,12 +819,18 @@ window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9', textClass = 'text-xs') =
             const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
             imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="w-full h-full object-cover" style="${pos}" onerror="this.style.display='none'">`;
         }
-        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="relative ${sizeClass} rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border-2 border-white dark:border-slate-700 ring-1 ring-slate-200 dark:ring-slate-700 shadow-sm shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-400 hover:scale-105 transition-all" title="${window.escapeHtml(m.name)} 사진 확대">
-            ${imgTag}
+        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="relative inline-flex ${sizeClass} rounded-full ${padCls} bg-gradient-to-tr ${frame.grad} ${frame.glow} shrink-0 cursor-pointer hover:scale-105 transition-all" title="${window.escapeHtml(m.name)}${titlePos} 사진 확대">
+            <span class="relative w-full h-full rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border border-white dark:border-zinc-900 block">
+                ${imgTag}
+            </span>
+            ${badgeHtml}
         </button>`;
     }
     const initial = m.name ? window.escapeHtml(String(m.name).trim().charAt(0)) : '?';
-    return `<div class="${sizeClass} rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 font-black ${textClass} flex items-center justify-center shrink-0 select-none">${initial}</div>`;
+    return `<div class="relative inline-flex ${sizeClass} rounded-full ${padCls} bg-gradient-to-tr ${frame.grad} ${frame.glow} shrink-0 select-none" title="${window.escapeHtml(m.name || '')}${titlePos}">
+        <div class="w-full h-full rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 font-black ${textClass} flex items-center justify-center border border-white dark:border-zinc-900">${initial}</div>
+        ${badgeHtml}
+    </div>`;
 };
 
 window.openMemberAvatarZoom = (memberId) => {
@@ -784,10 +839,25 @@ window.openMemberAvatarZoom = (memberId) => {
     const modal = window.$('member-avatar-zoom-modal');
     const img = window.$('member-avatar-zoom-img');
     const nameEl = window.$('member-avatar-zoom-name');
+    const frameEl = window.$('member-avatar-zoom-frame');
+    const posEl = window.$('member-avatar-zoom-pos');
     if (!modal || !img) return;
     img.src = m.photoUrl;
     window._applyAvatarImgCropStyle(img, m.photoPos, m.photoCrop);
     if (nameEl) nameEl.innerText = `${m.name} (${m.role || '회원'})`;
+    const frame = window.getPositionFrameMeta(m.position);
+    if (frameEl) {
+        frameEl.className = `p-1.5 rounded-full bg-gradient-to-tr ${frame.grad} ${frame.glow} shadow-lg`;
+    }
+    if (posEl) {
+        if (frame.label) {
+            posEl.className = `mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black text-white ${frame.badgeBg}`;
+            posEl.textContent = `${frame.emoji} ${frame.label}`;
+        } else {
+            posEl.className = 'hidden';
+            posEl.textContent = '';
+        }
+    }
     modal.classList.remove('hidden');
     modal.classList.add('flex');
 };
