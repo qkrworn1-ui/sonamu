@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonamu-pwa-v195';
+const CACHE_NAME = 'sonamu-pwa-v196';
 const ASSETS = [
   './',
   './index.html?v=164',

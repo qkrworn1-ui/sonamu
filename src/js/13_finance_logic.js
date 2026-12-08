@@ -229,11 +229,11 @@ window.editTransaction = id => {
     const accBtn = window.$(`btn-${c}-account`);
     
     if (accInput && accDisplay) {
-        const incomeList = ['월회비', '년회비', '송년회비', '찬조금(회원)', '특별찬조(비회원)', '대회참가비', '행사참가비', '면제', '식대(개별납부)', '은행이자및캐쉬백', '상금/대체입금', '직접입력'];
+        const incomeList = ['월회비', '년회비', '송년회비', '야유회비', '찬조금(회원)', '특별찬조(비회원)', '대회참가비', '행사참가비', '면제', '식대(개별납부)', '은행이자및캐쉬백', '상금/대체입금', '직접입력'];
         const expenseList = ['식대', '생수및간식', '용품', '대회참가비', '대한족구협회비', '구리시족구협회비', '찬조금', '경조사비', '행사준비비', '직접입력'];
         const list = c === 'income' ? incomeList : expenseList;
         
-        if (list.includes(t.type) || String(t.type || '').startsWith('대회참가비(')) {
+        if (list.includes(t.type) || String(t.type || '').startsWith('대회참가비(') || String(t.type || '').startsWith('야유회비(')) {
             accInput.value = t.type;
             accDisplay.innerText = t.type;
             accInput.classList.add('hidden');

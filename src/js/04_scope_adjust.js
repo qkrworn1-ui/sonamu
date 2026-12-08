@@ -18,10 +18,13 @@ window.closeMemoModal = () => window.closeModal('memo-modal', 'memo-modal-conten
 window.closeMemberSelectModal = () => window.closeModal('member-select-modal', null);
 window.closeAccountSelectModal = () => window.closeModal('account-select-modal', null);
 
-const incomeAccountsList = ['월회비', '년회비', '송년회비', '찬조금(회원)', '특별찬조(비회원)', '대회참가비', '행사참가비', '면제', '식대(개별납부)', '은행이자및캐쉬백', '상금/대체입금', '직접입력'];
+const incomeAccountsList = ['월회비', '년회비', '송년회비', '야유회비', '찬조금(회원)', '특별찬조(비회원)', '대회참가비', '행사참가비', '면제', '식대(개별납부)', '은행이자및캐쉬백', '상금/대체입금', '직접입력'];
 const expenseAccountsList = ['식대', '생수및간식', '용품', '대회참가비', '대한족구협회비', '구리시족구협회비', '찬조금', '경조사비', '행사준비비', '직접입력'];
 
-const tournamentSubTypes = ['시장기', '의장기', '협회장기', '외부대회'];
+const accountSubGroups = {
+    '대회참가비': ['시장기', '의장기', '협회장기', '외부대회'],
+    '야유회비': ['전반기', '후반기']
+};
 
 window.openAccountSelectModal = (type) => {
     const m = window.$('account-select-modal');
@@ -31,23 +34,24 @@ window.openAccountSelectModal = (type) => {
     
     window.setHtml('account-select-list', accounts.map(a => {
         const isCustom = a === '직접입력';
-        const isTournament = a === '대회참가비';
-        const onClick = isTournament
-            ? `window.openTournamentAccountSubList('${type}')`
+        const hasSub = !!accountSubGroups[a];
+        const onClick = hasSub
+            ? `window.openAccountSubList('${type}', '${a}')`
             : `window.selectAccount('${type}', '${a}')`;
-        const label = isTournament ? `${a} ›` : a;
+        const label = hasSub ? `${a} ›` : a;
         return `<button onclick="${onClick}" class="bg-slate-50 border border-slate-200 py-3.5 px-2 rounded-xl font-black text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors btn-touch text-sm text-center shadow-sm w-full ${isCustom ? 'col-span-2 bg-slate-100' : ''}">${label}</button>`;
     }).join(''));
     if(window.lucide) window.lucide.createIcons();
 };
 
-window.openTournamentAccountSubList = (type) => {
-    window.setText('account-modal-title', `${type === 'income' ? '수입' : '지출'} · 대회참가비 구분`);
-    const subButtons = tournamentSubTypes.map(sub => {
-        const val = `대회참가비(${sub})`;
+window.openAccountSubList = (type, parentAccount) => {
+    const subs = accountSubGroups[parentAccount] || [];
+    window.setText('account-modal-title', `${type === 'income' ? '수입' : '지출'} · ${parentAccount} 구분`);
+    const subButtons = subs.map(sub => {
+        const val = `${parentAccount}(${sub})`;
         return `<button onclick="window.selectAccount('${type}', '${val}')" class="bg-purple-50 border border-purple-200 py-3.5 px-2 rounded-xl font-black text-purple-800 hover:bg-purple-100 hover:border-purple-300 transition-colors btn-touch text-sm text-center shadow-sm w-full">${sub}</button>`;
     }).join('');
-    const generalBtn = `<button onclick="window.selectAccount('${type}', '대회참가비')" class="col-span-2 bg-slate-50 border border-slate-200 py-3 px-2 rounded-xl font-black text-slate-600 hover:bg-slate-100 transition-colors btn-touch text-xs text-center w-full">대회참가비 (구분 없음)</button>`;
+    const generalBtn = `<button onclick="window.selectAccount('${type}', '${parentAccount}')" class="col-span-2 bg-slate-50 border border-slate-200 py-3 px-2 rounded-xl font-black text-slate-600 hover:bg-slate-100 transition-colors btn-touch text-xs text-center w-full">${parentAccount} (구분 없음)</button>`;
     const backBtn = `<button onclick="window.openAccountSelectModal('${type}')" class="col-span-2 bg-slate-100 border border-slate-200 py-2.5 px-2 rounded-xl font-black text-slate-500 hover:bg-slate-200 transition-colors btn-touch text-xs text-center w-full">← 항목 목록으로 돌아가기</button>`;
     window.setHtml('account-select-list', subButtons + generalBtn + backBtn);
     if(window.lucide) window.lucide.createIcons();
@@ -93,7 +97,7 @@ window.selectAccount = (type, value) => {
         window.autoPrice(false);
         const noteEl = window.$('income-note');
         if(noteEl) {
-            if(value.includes('특별찬조') || value.includes('찬조금') || value === '직접입력' || value.includes('식대') || value === '은행이자및캐쉬백' || value === '상금/대체입금' || value.includes('참가비') || value.includes('송년회비')) {
+            if(value.includes('특별찬조') || value.includes('찬조금') || value === '직접입력' || value.includes('식대') || value === '은행이자및캐쉬백' || value === '상금/대체입금' || value.includes('참가비') || value.includes('송년회비') || value.includes('야유회비')) {
                 noteEl.classList.remove('hidden');
                 noteEl.placeholder = value.includes('비회원') ? '비고 (성명, 내역 등 기재)' : (value === '상금/대체입금' ? '비고 (대회명, 입금자명, 내역 등 기재)' : (value.includes('대회') ? '비고 (대회명, 부서 등 기재)' : (value.includes('행사') ? '비고 (행사명, 내용 등 기재)' : (value === '은행이자및캐쉬백' ? '비고 (예금이자, 캐쉬백 등)' : '비고 (내용 등)'))));
             }
