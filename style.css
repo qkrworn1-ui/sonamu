@@ -418,9 +418,9 @@
             .rank-compact-grid { grid-template-columns: repeat(3, 1fr); gap: 0.25rem; }
             
             /* 모바일 여백 축소 */
-            main { padding: 0.75rem !important; }
-            .p-4, .p-6, .p-8 { padding: 1rem !important; }
-            .md\:p-8 { padding: 1rem !important; }
+            main { padding: 0.625rem 0.75rem 5.25rem !important; }
+            .p-4, .p-6, .p-8 { padding: 0.875rem !important; }
+            .md\:p-8 { padding: 0.875rem !important; }
             
             /* 카드 변환 보조 */
             .mobile-card-row { flex-direction: column; gap: 0.5rem; padding: 1rem !important; border-bottom: 1px solid #f1f5f9; }
@@ -447,8 +447,8 @@
         /* [추가] 아이폰 세이프 에어리어 보강 */
         @supports (padding: env(safe-area-inset-bottom)) {
             header .container { padding-top: env(safe-area-inset-top) !important; }
-            .nav-floating { bottom: calc(20px + env(safe-area-inset-bottom)) !important; }
-            main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)) !important; }
+            .nav-floating { bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
+            main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)) !important; }
         }
 
         /* [추가] 로그인 배경 장식 (Blobs) 및 애니메이션 */
