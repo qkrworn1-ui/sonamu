@@ -437,6 +437,8 @@ window.renderTransactionLists = () => {
                 else if(dt.includes('찬조금')) dt = `<span class="text-[9px] bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 px-1 rounded">${dt}</span>`;
                 else if(dt.includes('대회참가비')) dt = `<span class="text-[9px] bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 px-1 rounded font-black">${dt}</span>`;
                 else if(dt.includes('행사참가비')) dt = `<span class="text-[9px] bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300 px-1 rounded font-black">${dt}</span>`;
+                else if(dt.includes('송년회비')) dt = `<span class="text-[9px] bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 px-1 rounded font-black">${dt}</span>`;
+                else if(dt.includes('야유회비')) dt = `<span class="text-[9px] bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300 px-1 rounded font-black">${dt}</span>`;
                 else if(dt.includes('식대')) dt = `<span class="text-[9px] bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 px-1 rounded">${dt}</span>`;
                 else if(dt.includes('은행이자')) dt = `<span class="text-[9px] bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300 px-1 rounded">${dt}</span>`;
                 
@@ -827,6 +829,8 @@ window.renderReport = () => {
                 else if(c.includes('[특별청구]')) dispC = `<span class="text-[10px] bg-indigo-100 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
                 else if(c.includes('대회참가비')) dispC = `<span class="text-[10px] bg-purple-100 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
                 else if(c.includes('행사참가비')) dispC = `<span class="text-[10px] bg-pink-100 text-pink-700 border border-pink-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
+                else if(c.includes('송년회비')) dispC = `<span class="text-[10px] bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
+                else if(c.includes('야유회비')) dispC = `<span class="text-[10px] bg-cyan-100 text-cyan-700 border border-cyan-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
                 else if(c.includes('식대')) dispC = `<span class="text-[10px] bg-orange-100 text-orange-700 border border-orange-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
                 else if(c.includes('은행이자')) dispC = `<span class="text-[10px] bg-teal-100 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
                 else if(c.includes('상금/대체입금')) dispC = `<span class="text-[10px] bg-sky-100 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
@@ -910,6 +914,8 @@ window.renderReport = () => {
                 else if(dispType && dispType.includes('[특별청구]')) dispType = `<span class="text-[9px] sm:text-[10px] bg-indigo-100 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
                 else if(dispType.includes('대회참가비')) dispType = `<span class="text-[9px] sm:text-[10px] bg-purple-100 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
                 else if(dispType.includes('행사참가비')) dispType = `<span class="text-[9px] sm:text-[10px] bg-pink-100 text-pink-700 border border-pink-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
+                else if(dispType.includes('송년회비')) dispType = `<span class="text-[9px] sm:text-[10px] bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
+                else if(dispType.includes('야유회비')) dispType = `<span class="text-[9px] sm:text-[10px] bg-cyan-100 text-cyan-700 border border-cyan-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
                 else if(dispType.includes('식대')) dispType = `<span class="text-[9px] sm:text-[10px] bg-orange-100 text-orange-700 border border-orange-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
                 else if(dispType.includes('은행이자')) dispType = `<span class="text-[9px] sm:text-[10px] bg-teal-100 text-teal-700 border border-teal-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
                 else if(dispType.includes('상금/대체입금')) dispType = `<span class="text-[9px] sm:text-[10px] bg-sky-100 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded font-black ml-1 shadow-sm whitespace-nowrap">${dispType}</span>`;
@@ -935,6 +941,8 @@ window.renderReport = () => {
                 else if(c.includes('[특별청구]')) dispC = `<span class="text-indigo-600">${dispC}</span>`;
                 else if(c.includes('대회참가비')) dispC = `<span class="text-purple-600 font-black">${dispC}</span>`;
                 else if(c.includes('행사참가비')) dispC = `<span class="text-pink-600 font-black">${dispC}</span>`;
+                else if(c.includes('송년회비')) dispC = `<span class="text-rose-600 font-black">${dispC}</span>`;
+                else if(c.includes('야유회비')) dispC = `<span class="text-cyan-600 font-black">${dispC}</span>`;
                 else if(c.includes('식대')) dispC = `<span class="text-orange-600">${dispC}</span>`;
                 else if(c.includes('은행이자')) dispC = `<span class="text-teal-600">${dispC}</span>`;
                 else if(c.includes('상금/대체입금')) dispC = `<span class="text-sky-600">${dispC}</span>`;
