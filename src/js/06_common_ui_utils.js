@@ -30,8 +30,8 @@ window.showTab = (id, skipHistory = false) => {
     if (subComm) subComm.classList.toggle('hidden', id !== 'board' && id !== 'gallery');
     if (subAdmin) subAdmin.classList.toggle('hidden', id !== 'member-mgmt' && id !== 'finance' && id !== 'report');
 
-    const activeSubCls = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap text-center';
-    const idleSubCls = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap text-center';
+    const activeSubCls = 'flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap text-center';
+    const idleSubCls = 'flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap text-center';
     if (window.$('subbtn-board')) window.$('subbtn-board').className = (id === 'board' ? activeSubCls : idleSubCls) + ' partner-hidden';
     if (window.$('subbtn-gallery')) window.$('subbtn-gallery').className = id === 'gallery' ? activeSubCls : idleSubCls;
     if (window.$('subbtn-member-mgmt')) window.$('subbtn-member-mgmt').className = id === 'member-mgmt' ? activeSubCls : idleSubCls;
@@ -52,8 +52,8 @@ window.switchFinanceTab = t => {
     const bI=window.$('btn-finance-tab-income'), bE=window.$('btn-finance-tab-expense'), bS=window.$('btn-finance-tab-status');
     if(!vI || !vE || !vS || !bI || !bE || !bS) return;
 
-    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
-    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+    const btnInactive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
 
     [vI, vE, vS].forEach(v => v.classList.add('hidden'));
     [bI, bE, bS].forEach(b => b.className = btnInactive);
@@ -79,8 +79,8 @@ window.switchMemberTab = t => {
     const bL=window.$('btn-member-tab-list'), bA=window.$('btn-member-tab-activities'), bP=window.$('btn-member-tab-positions');
     if(!vL || !vA || !vP || !bL || !bA || !bP) return;
 
-    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
-    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+    const btnInactive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
 
     [vL, vA, vP].forEach(v => v.classList.add('hidden'));
     [bL, bA, bP].forEach(b => b.className = btnInactive);
@@ -111,10 +111,10 @@ window.switchActivitySubTab = t => {
     if (!vP || !vF || !bP || !bF) return;
 
     [vP, vF, vR].forEach(v => { if (v) v.classList.add('hidden'); });
-    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnInactive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
     [bP, bF, bR].forEach(b => { if (b) b.className = btnInactive; });
 
-    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
 
     if (t === 'photos') {
         vP.classList.remove('hidden');
@@ -136,8 +136,8 @@ window.switchTeamSubTab = t => {
     const bM = window.$('btn-team-tab-match'), bC = window.$('btn-team-tab-calendar');
     if(!vM || !vC || !bM || !bC) return;
     
-    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
-    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+    const btnInactive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
 
     [vM, vC].forEach(v => v.classList.add('hidden'));
     [bM, bC].forEach(b => b.className = btnInactive);

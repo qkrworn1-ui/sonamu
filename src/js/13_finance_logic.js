@@ -700,8 +700,8 @@ window.switchReportType = (type) => {
     const inpM = window.$('report-month');
     const inpY = window.$('report-year');
     
-    const btnInactive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
-    const btnActive = "flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
+    const btnInactive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap";
+    const btnActive = "flex-1 py-2.5 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap";
 
     if (type === 'month') {
         btnM.className = btnActive;

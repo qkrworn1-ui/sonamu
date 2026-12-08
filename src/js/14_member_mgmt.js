@@ -1176,18 +1176,18 @@ window.renderUniformRoster = () => {
         const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, 'w-9 h-9', 'text-xs') : '';
         const subMeta = [m.role, m.position, m.division].filter(Boolean).map(v => window.escapeHtml(v)).join(' · ');
 
-        return `<div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/10 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2.5 shadow-sm">
+        return `<div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/10 rounded-2xl p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span class="${noBadgeCls} px-2.5 py-1.5 rounded-xl text-xs font-black tracking-tight shrink-0 min-w-[54px] text-center">${window.escapeHtml(displayNo)}</span>
                 ${avatarHtml}
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1">
                     <div class="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">${window.escapeHtml(m.name || '')}</div>
                     <div class="text-[10px] font-bold text-slate-400 dark:text-zinc-400 truncate">${subMeta || '-'}</div>
                 </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <span class="px-2 py-1 rounded-lg border text-[11px] font-black ${topCls}">상의 ${window.escapeHtml(topVal || '-')}</span>
-                <span class="px-2 py-1 rounded-lg border text-[11px] font-black ${bottomCls}">하의 ${window.escapeHtml(bottomVal || '-')}</span>
+            <div class="flex items-center justify-end gap-1.5 shrink-0 flex-wrap">
+                <span class="px-2 py-1 rounded-lg border text-[11px] font-black whitespace-nowrap ${topCls}">상의 ${window.escapeHtml(topVal || '-')}</span>
+                <span class="px-2 py-1 rounded-lg border text-[11px] font-black whitespace-nowrap ${bottomCls}">하의 ${window.escapeHtml(bottomVal || '-')}</span>
             </div>
         </div>`;
     }).join('');
