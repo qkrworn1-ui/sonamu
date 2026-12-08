@@ -183,17 +183,17 @@
             font-weight: 700 !important;
         }
 
-        /* [테마 2] 다크모드 전역 스타일 및 텍스트 가독성 완벽 오버라이드 (삼성 갤럭시/안드로이드 크롬 최적화) */
+        /* [테마 2] 다크모드 전역 스타일 (옵시디언 블랙 & 차콜 미니멀 테마) */
         html.dark { color-scheme: dark; }
-        html.dark body { background-color: #020617 !important; color: #f8fafc !important; }
-        html.dark #main-app { background-color: #020617 !important; color: #f8fafc !important; }
-        html.dark main { background-color: #0b1329 !important; color: #f8fafc !important; }
+        html.dark body { background-color: #09090b !important; color: #fafafa !important; }
+        html.dark #main-app { background-color: #09090b !important; color: #fafafa !important; }
+        html.dark main { background-color: #09090b !important; color: #fafafa !important; }
 
         /* 카드 및 컨테이너 배경 및 기본 텍스트 */
-        html.dark .bg-white { background-color: #1e293b !important; border-color: rgba(255,255,255,0.08) !important; color: #f8fafc !important; }
-        html.dark .bg-slate-50, html.dark .bg-gray-50, html.dark .bg-zinc-50 { background-color: #0f172a !important; color: #f8fafc !important; }
-        html.dark .bg-slate-100, html.dark .bg-gray-100, html.dark .bg-zinc-100 { background-color: #1e293b !important; color: #f8fafc !important; }
-        html.dark .bg-slate-200, html.dark .bg-gray-200 { background-color: #334155 !important; color: #f8fafc !important; }
+        html.dark .bg-white { background-color: #141418 !important; border-color: rgba(255,255,255,0.08) !important; color: #fafafa !important; }
+        html.dark .bg-slate-50, html.dark .bg-gray-50, html.dark .bg-zinc-50 { background-color: #111115 !important; color: #fafafa !important; }
+        html.dark .bg-slate-100, html.dark .bg-gray-100, html.dark .bg-zinc-100 { background-color: #1c1c22 !important; color: #fafafa !important; }
+        html.dark .bg-slate-200, html.dark .bg-gray-200 { background-color: #27272f !important; color: #fafafa !important; }
 
         /* 어두운 텍스트 클래스를 다크모드에서 밝고 선명한 텍스트로 강제 치환 */
         html.dark .text-black,
@@ -717,33 +717,36 @@
             transform: translateY(-2px);
         }
 
-        /* [추가] 하단 네비게이션 플로팅 스타일 */
+        /* [추가] 하단 네비게이션 플로팅 스타일 (5개 핵심 탭 심플 균등 배치) */
         .nav-floating { 
-            position: fixed; bottom: 20px !important; left: 50% !important; transform: translateX(-50%) !important; width: calc(100% - 32px) !important; max-width: 500px !important; 
-            background: rgba(15, 23, 42, 0.8) !important; 
-            backdrop-filter: blur(30px) saturate(200%) !important; -webkit-backdrop-filter: blur(30px) saturate(200%) !important; 
-            border: 1.5px solid rgba(59, 130, 246, 0.4) !important; 
-            border-radius: 2rem !important; height: auto !important; padding: 6px !important; z-index: 99 !important; 
-            box-shadow: 0 0 20px rgba(37, 99, 235, 0.25), 0 20px 40px -10px rgba(0, 0, 0, 0.8) !important; 
-            display: flex !important; justify-content: flex-start !important; align-items: center !important;
-            flex-direction: row !important; overflow-x: auto !important; -ms-overflow-style: none; scrollbar-width: none;
+            position: fixed; bottom: 18px !important; left: 50% !important; transform: translateX(-50%) !important; width: calc(100% - 28px) !important; max-width: 440px !important; 
+            background: rgba(18, 18, 22, 0.9) !important; 
+            backdrop-filter: blur(28px) saturate(180%) !important; -webkit-backdrop-filter: blur(28px) saturate(180%) !important; 
+            border: 1px solid rgba(255, 255, 255, 0.12) !important; 
+            border-radius: 9999px !important; height: auto !important; padding: 6px 8px !important; z-index: 99 !important; 
+            box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.75), 0 0 20px rgba(220, 38, 38, 0.14) !important; 
+            display: flex !important; justify-content: space-around !important; align-items: center !important;
+            flex-direction: row !important; overflow: visible !important;
         }
         .nav-floating::-webkit-scrollbar { display: none; }
         .nav-floating button { 
-            margin: 0 2px !important; border-radius: 1.5rem !important; font-size: 10px !important; 
-            padding: 0.5rem 0.75rem !important; white-space: nowrap !important; width: auto !important;
-            flex-shrink: 0 !important;
+            flex: 1 1 0% !important; margin: 0 2px !important; border-radius: 9999px !important; font-size: 10px !important; 
+            padding: 0.45rem 0.4rem !important; white-space: nowrap !important; min-width: 0 !important;
         }
-        .nav-floating .active-tab { box-shadow: 0 8px 15px -4px rgba(37, 99, 235, 0.6) !important; }
+        .nav-floating .active-tab {
+            background: rgba(220, 38, 38, 0.22) !important;
+            color: #ffffff !important;
+            box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.55), inset 0 0 0 1px rgba(248, 113, 113, 0.45) !important;
+        }
 
         /* [추가] 서술적 타이포그래피 액센트 */
-        .text-premium-blue { color: #60a5fa !important; filter: drop-shadow(0 0 8px rgba(96, 165, 250, 0.4)) !important; }
-        .bg-premium-gradient { background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important; }
+        .text-premium-blue { color: #f87171 !important; filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.35)) !important; }
+        .bg-premium-gradient { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important; }
         
         /* [추가] 메인 화면 배경 블롭 (은은하게) */
-        .main-bg-blob { position: fixed; width: 400px; height: 400px; border-radius: 50%; filter: blur(100px); z-index: -1; pointer-events: none; opacity: 0.4; }
-        .main-blob-1 { top: -100px; right: -100px; background: radial-gradient(circle, rgba(37, 99, 235, 0.1) 0%, transparent 70%); }
-        .main-blob-2 { bottom: -100px; left: -100px; background: radial-gradient(circle, rgba(79, 70, 229, 0.1) 0%, transparent 70%); }
+        .main-bg-blob { position: fixed; width: 400px; height: 400px; border-radius: 50%; filter: blur(100px); z-index: -1; pointer-events: none; opacity: 0.35; }
+        .main-blob-1 { top: -100px; right: -100px; background: radial-gradient(circle, rgba(220, 38, 38, 0.14) 0%, transparent 70%); }
+        .main-blob-2 { bottom: -100px; left: -100px; background: radial-gradient(circle, rgba(239, 68, 68, 0.09) 0%, transparent 70%); }
         
         /* [추가] 메인 헤더 전용 미니 로고 컨테이너 */
         .mini-logo-container {

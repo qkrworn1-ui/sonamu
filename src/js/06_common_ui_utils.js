@@ -1,13 +1,42 @@
 // --- [4. 라우팅 및 동기화 (탭 병합 로직)] ---
 window.showTab = (id, skipHistory = false) => {
+    const role = sessionStorage.getItem('sonamu_user_role');
+    if (id === 'board' && role === '파트너') id = 'gallery';
+
     document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
     document.querySelectorAll('nav > button').forEach(e => e.classList.remove('active-tab'));
     if(window.$(id)) window.$(id).classList.add('active');
-    const tabBtn = window.$('tab-'+id);
+
+    // 5개 핵심 탭 매핑 (소통: board/gallery, 관리: member-mgmt/finance/report)
+    const navMap = {
+        dashboard: 'tab-dashboard',
+        vote: 'tab-vote',
+        teams: 'tab-teams',
+        board: 'tab-comm',
+        gallery: 'tab-comm',
+        'member-mgmt': 'tab-admin',
+        finance: 'tab-admin',
+        report: 'tab-admin'
+    };
+    const navBtnId = navMap[id] || ('tab-' + id);
+    const tabBtn = window.$(navBtnId);
     if(tabBtn) {
         tabBtn.classList.add('active-tab');
-        tabBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
+
+    // 통합 서브탭 바 제어
+    const subComm = window.$('subnav-comm');
+    const subAdmin = window.$('subnav-admin');
+    if (subComm) subComm.classList.toggle('hidden', id !== 'board' && id !== 'gallery');
+    if (subAdmin) subAdmin.classList.toggle('hidden', id !== 'member-mgmt' && id !== 'finance' && id !== 'report');
+
+    const activeSubCls = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 dark:text-white shadow-sm whitespace-nowrap text-center';
+    const idleSubCls = 'flex-1 py-2.5 px-3 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white whitespace-nowrap text-center';
+    if (window.$('subbtn-board')) window.$('subbtn-board').className = (id === 'board' ? activeSubCls : idleSubCls) + ' partner-hidden';
+    if (window.$('subbtn-gallery')) window.$('subbtn-gallery').className = id === 'gallery' ? activeSubCls : idleSubCls;
+    if (window.$('subbtn-member-mgmt')) window.$('subbtn-member-mgmt').className = id === 'member-mgmt' ? activeSubCls : idleSubCls;
+    if (window.$('subbtn-finance')) window.$('subbtn-finance').className = (id === 'finance' ? activeSubCls : idleSubCls) + ' partner-hidden temp-hidden';
+    if (window.$('subbtn-report')) window.$('subbtn-report').className = (id === 'report' ? activeSubCls : idleSubCls) + ' partner-hidden temp-hidden';
     
     if(!skipHistory) {
         const u = new URL(window.location.href);

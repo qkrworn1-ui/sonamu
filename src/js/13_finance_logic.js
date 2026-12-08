@@ -196,8 +196,10 @@ window.editTransaction = id => {
     const c = t.category;
     editingTransactionId = id;
 
-    // 1. 탭 전환
+    // 1. 탭 전환 및 입력 폼 자동 펼침
     if (typeof window.switchFinanceTab === 'function') window.switchFinanceTab(c);
+    const fBox = window.$(c + '-form-box');
+    if (fBox) fBox.classList.remove('hidden');
 
     // 2. 날짜 정규화 및 설정 (YYYY-MM-DD 형식 확실 보장)
     let formattedDate = '';

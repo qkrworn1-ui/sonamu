@@ -24,7 +24,7 @@ window.syncTheme = () => {
     try {
         let savedTheme = localStorage.getItem('sonamu_theme') || localStorage.getItem('theme');
         if (!savedTheme) {
-            savedTheme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+            savedTheme = 'dark';
         }
         const isDark = (savedTheme === 'dark');
         document.documentElement.classList.toggle('dark', isDark);

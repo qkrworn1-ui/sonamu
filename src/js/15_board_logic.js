@@ -56,6 +56,8 @@ window.resetBoardForm = () => {
 
 window.editPost = id => {
     const p = (posts||[]).find(x=>x.id===id); if(!p) return;
+    const fc = window.$('board-form-container');
+    if (fc) fc.classList.remove('hidden');
     editingPostId = id;
     window.setVal('board-title', p.title);
     window.setVal('board-content', p.content);
