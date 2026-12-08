@@ -1054,3 +1054,215 @@ window.applyMemberFaceCrop = () => {
     window.closeMemberFaceCrop();
     window.showToast("선택한 얼굴 영역이 적용되었습니다. 저장 버튼을 눌러 반영하세요.");
 };
+
+// --- Uniform Roster (등번호 · 상하의 사이즈) Modal & Share ---
+window._uniformRosterSort = 'backNo';
+
+function getUniformRosterMembers(ignoreSearch = false) {
+    const includePartners = !!window.$('uniform-include-partners')?.checked;
+    const rawList = (members || []).filter(m =>
+        includePartners ? m.role !== '초청선수' : (m.role !== '파트너' && m.role !== '초청선수')
+    );
+    const query = ignoreSearch ? '' : (window.$('uniform-roster-search')?.value || '').trim().toLowerCase();
+    const filtered = query
+        ? rawList.filter(m => {
+            const hay = `${m.name || ''} ${m.backNo || ''} ${m.topSize || ''} ${m.bottomSize || ''} ${m.position || ''} ${m.role || ''}`.toLowerCase();
+            return hay.includes(query);
+        })
+        : rawList;
+
+    const baseSorted = window.getSortedMembers ? window.getSortedMembers(filtered) : [...filtered];
+    if (window._uniformRosterSort === 'name') {
+        return baseSorted.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
+    }
+    return baseSorted.sort((a, b) => {
+        const na = parseInt(a.backNo, 10);
+        const nb = parseInt(b.backNo, 10);
+        const hasA = !isNaN(na) && String(a.backNo).trim() !== '';
+        const hasB = !isNaN(nb) && String(b.backNo).trim() !== '';
+        if (hasA && hasB) return na !== nb ? na - nb : (a.name || '').localeCompare(b.name || '', 'ko');
+        if (hasA) return -1;
+        if (hasB) return 1;
+        return 0;
+    });
+}
+
+function formatSizeBreakdown(list, field) {
+    const counts = {};
+    list.forEach(m => {
+        const v = String(m[field] || '').trim();
+        if (!v) return;
+        counts[v] = (counts[v] || 0) + 1;
+    });
+    return Object.entries(counts)
+        .sort((a, b) => a[0].localeCompare(b[0], 'ko', { numeric: true }))
+        .map(([size, cnt]) => `${size}(${cnt})`);
+}
+
+window.setUniformRosterSort = (mode) => {
+    window._uniformRosterSort = mode === 'name' ? 'name' : 'backNo';
+    const btnNo = window.$('btn-uniform-sort-no');
+    const btnName = window.$('btn-uniform-sort-name');
+    const activeCls = "px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-neutral-900 text-white dark:bg-red-600 shadow-sm transition-all";
+    const inactiveCls = "px-2.5 py-1.5 rounded-lg text-[11px] font-black text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-white transition-all";
+    if (btnNo) btnNo.className = window._uniformRosterSort === 'backNo' ? activeCls : inactiveCls;
+    if (btnName) btnName.className = window._uniformRosterSort === 'name' ? activeCls : inactiveCls;
+    window.renderUniformRoster();
+};
+
+window.openUniformRosterModal = () => {
+    const modal = window.$('uniform-roster-modal');
+    if (!modal) return;
+    const partnerCb = window.$('uniform-include-partners');
+    const mainPartnerCb = window.$('show-partners-cb');
+    if (partnerCb && mainPartnerCb) partnerCb.checked = !!mainPartnerCb.checked;
+    const searchEl = window.$('uniform-roster-search');
+    if (searchEl) searchEl.value = '';
+    window.setUniformRosterSort(window._uniformRosterSort || 'backNo');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.scheduleLucideIcons) window.scheduleLucideIcons();
+};
+
+window.closeUniformRosterModal = () => {
+    const modal = window.$('uniform-roster-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+};
+
+window.renderUniformRoster = () => {
+    const allList = getUniformRosterMembers(true);
+    const list = getUniformRosterMembers(false);
+    const assignedCount = allList.filter(m => String(m.backNo || '').trim() !== '').length;
+    const sizeMissingCount = allList.filter(m => !String(m.topSize || '').trim() && !String(m.bottomSize || '').trim()).length;
+
+    const summaryEl = window.$('uniform-roster-summary');
+    if (summaryEl) {
+        summaryEl.textContent = `총 ${allList.length}명 · 등번호 등록 ${assignedCount}명 · 사이즈 미입력 ${sizeMissingCount}명`;
+    }
+
+    const statsEl = window.$('uniform-roster-size-stats');
+    if (statsEl) {
+        const topStats = formatSizeBreakdown(allList, 'topSize');
+        const bottomStats = formatSizeBreakdown(allList, 'bottomSize');
+        const topHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200"><span class="text-red-600 dark:text-red-400">상의</span> ${topStats.length ? window.escapeHtml(topStats.join(' · ')) : '미등록'}</span>`;
+        const bottomHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200"><span class="text-slate-500 dark:text-zinc-400">하의</span> ${bottomStats.length ? window.escapeHtml(bottomStats.join(' · ')) : '미등록'}</span>`;
+        statsEl.innerHTML = topHtml + bottomHtml;
+    }
+
+    const listEl = window.$('uniform-roster-list');
+    if (!listEl) return;
+    if (!list.length) {
+        listEl.innerHTML = `<div class="py-12 text-center text-xs font-bold text-slate-400 dark:text-zinc-500">조건에 맞는 회원이 없습니다.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = list.map(m => {
+        const rawNo = String(m.backNo || '').trim();
+        const hasNo = rawNo !== '';
+        const displayNo = hasNo ? `No.${rawNo.padStart(2, '0')}` : '미지정';
+        const noBadgeCls = hasNo
+            ? 'bg-neutral-900 dark:bg-red-600 text-white shadow-sm'
+            : 'bg-slate-200 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400';
+        const topVal = String(m.topSize || '').trim();
+        const bottomVal = String(m.bottomSize || '').trim();
+        const topCls = topVal
+            ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200/80 dark:border-red-900/60'
+            : 'bg-slate-100 dark:bg-zinc-800/70 text-slate-400 dark:text-zinc-500 border-slate-200/70 dark:border-white/5';
+        const bottomCls = bottomVal
+            ? 'bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border-slate-200 dark:border-white/10'
+            : 'bg-slate-100 dark:bg-zinc-800/70 text-slate-400 dark:text-zinc-500 border-slate-200/70 dark:border-white/5';
+        const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, 'w-9 h-9', 'text-xs') : '';
+        const subMeta = [m.role, m.position, m.division].filter(Boolean).map(v => window.escapeHtml(v)).join(' · ');
+
+        return `<div class="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-white/10 rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-2.5 shadow-sm">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="${noBadgeCls} px-2.5 py-1.5 rounded-xl text-xs font-black tracking-tight shrink-0 min-w-[54px] text-center">${window.escapeHtml(displayNo)}</span>
+                ${avatarHtml}
+                <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">${window.escapeHtml(m.name || '')}</div>
+                    <div class="text-[10px] font-bold text-slate-400 dark:text-zinc-400 truncate">${subMeta || '-'}</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2 py-1 rounded-lg border text-[11px] font-black ${topCls}">상의 ${window.escapeHtml(topVal || '-')}</span>
+                <span class="px-2 py-1 rounded-lg border text-[11px] font-black ${bottomCls}">하의 ${window.escapeHtml(bottomVal || '-')}</span>
+            </div>
+        </div>`;
+    }).join('');
+    if (window.scheduleLucideIcons) window.scheduleLucideIcons();
+};
+
+function buildUniformRosterShareText() {
+    const list = getUniformRosterMembers(false);
+    const assignedCount = list.filter(m => String(m.backNo || '').trim() !== '').length;
+    const lines = [
+        `[소나무 족구단 등번호 · 유니폼 사이즈 현황]`,
+        `총 ${list.length}명 (등번호 등록 ${assignedCount}명)`,
+        ``
+    ];
+    list.forEach(m => {
+        const rawNo = String(m.backNo || '').trim();
+        const noLabel = rawNo ? `No.${rawNo.padStart(2, '0')}` : '미지정';
+        const top = String(m.topSize || '').trim() || '-';
+        const bottom = String(m.bottomSize || '').trim() || '-';
+        const pos = m.position ? ` (${m.position})` : (m.role ? ` (${m.role})` : '');
+        lines.push(`${noLabel} ${m.name || ''}${pos} | 상의: ${top} · 하의: ${bottom}`);
+    });
+    const topStats = formatSizeBreakdown(list, 'topSize');
+    const bottomStats = formatSizeBreakdown(list, 'bottomSize');
+    if (topStats.length || bottomStats.length) {
+        lines.push(``);
+        if (topStats.length) lines.push(`상의 집계: ${topStats.join(', ')}`);
+        if (bottomStats.length) lines.push(`하의 집계: ${bottomStats.join(', ')}`);
+    }
+    return lines.join('\n');
+}
+
+async function copyTextFallback(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (_) {}
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    return ok;
+}
+
+window.copyUniformRoster = async () => {
+    const text = buildUniformRosterShareText();
+    const ok = await copyTextFallback(text);
+    if (ok) {
+        window.showToast("등번호·유니폼 사이즈 목록이 복사되었습니다! 카카오톡 등에 붙여넣어 공유하세요.");
+    } else {
+        window.showAlert("복사에 실패했습니다.");
+    }
+};
+
+window.shareUniformRoster = async () => {
+    const text = buildUniformRosterShareText();
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (navigator.share && isMobile) {
+        try {
+            await navigator.share({
+                title: '소나무 족구단 등번호 · 유니폼 사이즈 현황',
+                text
+            });
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+    }
+    await window.copyUniformRoster();
+};
