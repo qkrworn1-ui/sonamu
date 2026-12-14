@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonamu-pwa-v206';
+const CACHE_NAME = 'sonamu-pwa-v207';
 const ASSETS = [
   './',
   './index.html?v=164',
@@ -8,7 +8,6 @@ const ASSETS = [
   './manifest.json?v=179',
   './assets/images/hero_login.jpg?v=181',
   './assets/images/logo_sonamu.jpg?v=170',
-  './assets/images/logo_kja.png?v=206',
   './src/js/01_kakao_optimization.js?v=164',
   './src/js/02_env_version.js?v=164',
   './src/js/03_init_utils.js?v=164',

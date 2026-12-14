@@ -451,7 +451,7 @@ window.isJokguAssocMember = (m) => {
 
 window.getJokguAssocBadgeHtml = (m) => {
     if (!window.isJokguAssocMember(m)) return '';
-    return `<span class="inline-flex items-center justify-center bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 p-0.5 rounded-full shadow-2xs shrink-0 select-none align-middle" title="대한족구협회 가입회원"><img src="assets/images/logo_kja.png?v=206" alt="대한족구협회" class="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain"></span>`;
+    return `<span class="inline-flex items-center text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 가입회원">대족</span>`;
 };
 
 window.showAdminForm = () => { 
