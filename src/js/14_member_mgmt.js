@@ -1146,7 +1146,7 @@ function getMemberSummaryList(ignoreSearch = false) {
     const query = ignoreSearch ? '' : (window.$('member-summary-search')?.value || '').trim().toLowerCase();
     const filtered = query
         ? rawList.filter(m => {
-            const hay = `${m.name || ''} ${m.role || ''} ${m.position || ''} ${m.division || ''} ${m.phone || ''} ${m.backNo || ''} ${m.topSize || ''} ${m.bottomSize || ''}`.toLowerCase();
+            const hay = `${m.name || ''} ${m.role || ''} ${m.position || ''} ${m.division || ''} ${m.phone || ''} ${m.backNo || ''} ${m.topSize || ''} ${m.bottomSize || ''} ${m.jokguAssocId || ''}`.toLowerCase();
             return hay.includes(query);
         })
         : rawList;
@@ -1300,6 +1300,10 @@ window.renderMemberSummary = () => {
         const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, 'w-9 h-9', 'text-xs') : '';
         const roleColor = (typeof roleColors !== 'undefined' && roleColors[m.role]) ? roleColors[m.role] : '#334155';
         const statusHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
+        const assocId = String(m.jokguAssocId || '').trim();
+        const assocPillHtml = assocId
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-black bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none">협회ID: ${window.escapeHtml(assocId)}</span>`
+            : '';
 
         const topVal = String(m.topSize || '').trim();
         const bottomVal = String(m.bottomSize || '').trim();
@@ -1327,6 +1331,7 @@ window.renderMemberSummary = () => {
                         <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">${window.escapeHtml(m.name || '')}</span>
                         <span class="text-[10px] px-1.5 py-0.5 rounded font-black text-white leading-none" style="background-color:${roleColor}">${window.escapeHtml(m.role || '')}</span>
                         ${statusHtml}
+                        ${assocPillHtml}
                     </div>
                     <div class="text-[11px] font-bold text-slate-500 dark:text-zinc-400 truncate mt-0.5">${metaParts.map(v => window.escapeHtml(v)).join(' · ')}</div>
                 </div>
@@ -1382,9 +1387,11 @@ function buildMemberSummaryShareText() {
         const top = String(m.topSize || '').trim();
         const bottom = String(m.bottomSize || '').trim();
         const sizeStr = (top || bottom) ? ` | 상의:${top || '-'}/하의:${bottom || '-'}` : '';
+        const assocIdVal = String(m.jokguAssocId || '').trim();
+        const assocStr = assocIdVal ? ` | 협회ID:${assocIdVal}` : '';
         const phoneStr = includePhone && m.phone ? ` / ${m.phone}` : '';
         const statusStr = (m.status && m.status !== '활동') ? ` (${m.status})` : '';
-        lines.push(`${i + 1}. ${noTag}${m.name || ''}${statusStr} (${info})${sizeStr}${phoneStr}`);
+        lines.push(`${i + 1}. ${noTag}${m.name || ''}${statusStr} (${info})${sizeStr}${assocStr}${phoneStr}`);
     });
     return lines.join('\n');
 }
