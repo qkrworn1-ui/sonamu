@@ -451,7 +451,7 @@ window.isJokguAssocMember = (m) => {
 
 window.getJokguAssocBadgeHtml = (m) => {
     if (!window.isJokguAssocMember(m)) return '';
-    return `<span class="inline-flex items-center text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 가입회원">대족</span>`;
+    return `<span class="inline-flex items-center text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 가입회원">KJA</span>`;
 };
 
 window.showAdminForm = () => { 
@@ -1157,7 +1157,7 @@ function getMemberSummaryList(ignoreSearch = false) {
     const query = ignoreSearch ? '' : (window.$('member-summary-search')?.value || '').trim().toLowerCase();
     const filtered = query
         ? rawList.filter(m => {
-            const assocTag = window.isJokguAssocMember(m) ? '대족 대한족구협회' : '';
+            const assocTag = window.isJokguAssocMember(m) ? 'kja 대족 대한족구협회' : '';
             const hay = `${m.name || ''} ${m.role || ''} ${m.position || ''} ${m.division || ''} ${m.phone || ''} ${m.backNo || ''} ${m.topSize || ''} ${m.bottomSize || ''} ${assocTag}`.toLowerCase();
             return hay.includes(query);
         })
@@ -1396,7 +1396,7 @@ function buildMemberSummaryShareText() {
         const top = String(m.topSize || '').trim();
         const bottom = String(m.bottomSize || '').trim();
         const sizeStr = (top || bottom) ? ` | 상의:${top || '-'}/하의:${bottom || '-'}` : '';
-        const assocStr = window.isJokguAssocMember(m) ? ` | 대족` : '';
+        const assocStr = window.isJokguAssocMember(m) ? ` | KJA` : '';
         const phoneStr = includePhone && m.phone ? ` / ${m.phone}` : '';
         const statusStr = (m.status && m.status !== '활동') ? ` (${m.status})` : '';
         lines.push(`${i + 1}. ${noTag}${m.name || ''}${statusStr} (${info})${sizeStr}${assocStr}${phoneStr}`);
