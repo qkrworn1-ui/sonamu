@@ -1134,10 +1134,7 @@ window.finalizeMemberLogin = (m, isGoogle = false) => {
         if (window.recordMemberAccess) window.recordMemberAccess(m.id);
     }, 500);
 
-    // [신규] 회원 로그인 웰컴 모달 (1안 볼드 캡슐 42px 터치 최적화) 체크 및 표시
-    setTimeout(() => {
-        if (window.checkAndShowWelcomeModal) window.checkAndShowWelcomeModal();
-    }, 600);
+    // [삭제됨] 로그인 후 미참여 투표 · 회비현황 웰컴 팝업 자동 표시 중단
 };
 
 

@@ -2413,7 +2413,15 @@ window.toggleWelcomeDismissToday = (checked) => {
     }
 };
 
+window.WELCOME_POPUP_DISABLED = true;
+
 window.checkAndShowWelcomeModal = (force = false) => {
+    // [삭제됨] 로그인 후 미참여 투표 · 회비현황 팝업 비활성화 (대시보드 '참여 대기 중인 투표' 카드는 유지)
+    if (window.WELCOME_POPUP_DISABLED) {
+        const modalEl = window.$ ? window.$('welcome-member-modal') : document.getElementById('welcome-member-modal');
+        if (modalEl) { modalEl.classList.add('hidden'); modalEl.classList.remove('flex'); }
+        return;
+    }
     const uid = sessionStorage.getItem('sonamu_user_id') || (typeof localStorage !== 'undefined' ? localStorage.getItem('sonamu_user_id') : null);
     if (!uid || uid === 'master') return;
 
