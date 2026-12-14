@@ -75,6 +75,7 @@ window.resetTransactionForm = c => {
     }
     if (c === 'expense') window.clearReceipt();
     if (c === 'income') { 
+        window.setVal('income-target-year', String(new Date().getFullYear()));
         const md = window.$('income-member-display'); 
         const mb = window.$('btn-income-member');
         if (md) { md.innerText = '회원 선택'; } 
