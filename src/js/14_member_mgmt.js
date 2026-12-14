@@ -1157,7 +1157,7 @@ function getMemberSummaryList(ignoreSearch = false) {
     const query = ignoreSearch ? '' : (window.$('member-summary-search')?.value || '').trim().toLowerCase();
     const filtered = query
         ? rawList.filter(m => {
-            const assocTag = window.isJokguAssocMember(m) ? '협회가입 대한족구협회' : '';
+            const assocTag = window.isJokguAssocMember(m) ? '대족 대한족구협회' : '';
             const hay = `${m.name || ''} ${m.role || ''} ${m.position || ''} ${m.division || ''} ${m.phone || ''} ${m.backNo || ''} ${m.topSize || ''} ${m.bottomSize || ''} ${assocTag}`.toLowerCase();
             return hay.includes(query);
         })
@@ -1396,7 +1396,7 @@ function buildMemberSummaryShareText() {
         const top = String(m.topSize || '').trim();
         const bottom = String(m.bottomSize || '').trim();
         const sizeStr = (top || bottom) ? ` | 상의:${top || '-'}/하의:${bottom || '-'}` : '';
-        const assocStr = window.isJokguAssocMember(m) ? ` | 협회가입` : '';
+        const assocStr = window.isJokguAssocMember(m) ? ` | 대족` : '';
         const phoneStr = includePhone && m.phone ? ` / ${m.phone}` : '';
         const statusStr = (m.status && m.status !== '활동') ? ` (${m.status})` : '';
         lines.push(`${i + 1}. ${noTag}${m.name || ''}${statusStr} (${info})${sizeStr}${assocStr}${phoneStr}`);
