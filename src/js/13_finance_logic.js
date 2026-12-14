@@ -719,6 +719,87 @@ window.switchReportType = (type) => {
     window.renderReport();
 };
 
+function isGroupableReportMember(name) {
+    const n = String(name || '').trim();
+    return Boolean(n && n !== '시스템' && n !== '비회원');
+}
+
+function groupReportCategoryItems(items) {
+    const groups = [];
+    const byMember = new Map();
+    (items || []).forEach(it => {
+        const mKey = isGroupableReportMember(it.memberName) ? it.memberName.trim() : null;
+        if (!mKey) {
+            groups.push({ ...it, count: 1, dates: it.date ? [it.date] : [], months: [...(it.months || [])], notes: it.note ? [it.note] : [] });
+            return;
+        }
+        let g = byMember.get(mKey);
+        if (!g) {
+            g = { memberName: mKey, date: it.date, detail: it.detail, amount: 0, count: 0, dates: [], months: [], notes: [], yearTags: [] };
+            byMember.set(mKey, g);
+            groups.push(g);
+        }
+        g.amount += Number(it.amount) || 0;
+        g.count += 1;
+        if (it.date && !g.dates.includes(it.date)) g.dates.push(it.date);
+        (it.months || []).forEach(m => { if (!g.months.includes(String(m))) g.months.push(String(m)); });
+        if (it.note && !g.notes.includes(it.note)) g.notes.push(it.note);
+        if (it.yearTag && !g.yearTags.includes(it.yearTag)) g.yearTags.push(it.yearTag);
+    });
+    return groups.map(g => {
+        if (g.count <= 1) return g;
+        const sortedDates = [...g.dates].sort();
+        const fmtDate = d => d ? d.substring(5).replace('-', '/') : '';
+        const dateLabel = sortedDates.length > 1 ? `${fmtDate(sortedDates[0])}~${fmtDate(sortedDates[sortedDates.length - 1])}` : fmtDate(sortedDates[0]);
+        const sortedMonths = [...g.months].sort((a, b) => Number(a) - Number(b));
+        const parts = [g.memberName];
+        if (sortedMonths.length) parts.push(`(${g.yearTags.length === 1 ? g.yearTags[0] : ''}${sortedMonths.join(',')}월)`);
+        else if (g.yearTags.length) parts.push(`[${g.yearTags.join(',')}]`);
+        if (g.notes.length) parts.push(`[${g.notes.join(', ')}]`);
+        return { dateLabel, detail: parts.join(' ').trim(), count: g.count, amount: g.amount };
+    });
+}
+
+function groupMonthlyReportRows(list) {
+    const groups = [];
+    const map = new Map();
+    (list || []).forEach(t => {
+        const mName = String(t.name || '').trim();
+        const cat = t.type || '기타';
+        const key = isGroupableReportMember(mName) ? `${cat}::${mName}` : null;
+        if (!key) {
+            groups.push({ ...t, _count: 1, _dates: t.date ? [String(t.date)] : [], _notes: t.note ? [String(t.note).trim()] : [] });
+            return;
+        }
+        let g = map.get(key);
+        if (!g) {
+            g = { ...t, amount: 0, months: [], _count: 0, _dates: [], _notes: [] };
+            map.set(key, g);
+            groups.push(g);
+        }
+        g.amount += Number(t.amount) || 0;
+        g._count += 1;
+        if (t.date) {
+            const ds = String(t.date);
+            if (!g._dates.includes(ds)) g._dates.push(ds);
+        }
+        if (Array.isArray(t.months)) {
+            t.months.forEach(m => { if (!g.months.includes(m)) g.months.push(m); });
+        }
+        if (t.note && String(t.note).trim()) {
+            const nt = String(t.note).trim();
+            if (!g._notes.includes(nt)) g._notes.push(nt);
+        }
+    });
+    groups.forEach(g => {
+        if (g._count > 1) {
+            g.months = [...g.months].sort((a, b) => Number(a) - Number(b));
+            g.note = g._notes.join(', ');
+        }
+    });
+    return groups;
+}
+
 window.renderReport = () => {
     const isYearly = currentReportType === 'year';
     let ym = window.$('report-month')?.value; if(!ym) { ym=window.getTodayString().substring(0,7); window.setVal('report-month', ym); }
@@ -814,8 +895,12 @@ window.renderReport = () => {
             if(!detail) detail = t.type || cat || '수입';
 
             catItems[cat].push({
+                memberName: (t.name && t.name !== '시스템' && t.name !== '비회원') ? t.name : '',
                 date: txDateStr,
                 detail: detail,
+                months: (t.months && Array.isArray(t.months)) ? t.months : [],
+                note: (t.note && t.note !== '과거 압축' && t.note.trim()) ? t.note.trim() : '',
+                yearTag: isDiffYear ? `${tYear}년 ` : '',
                 amount: Number(t.amount)||0
             });
         });
@@ -856,17 +941,21 @@ window.renderReport = () => {
                 const rowId = `yearly-inc-${idx}`;
                 const itemsCount = catCounts[c] || 0;
                 
-                let itemsListHtml = (catItems[c] || []).map(item => `
+                const groupedItems = groupReportCategoryItems(catItems[c] || []);
+                let itemsListHtml = groupedItems.map(item => {
+                    const dStr = item.count > 1 ? item.dateLabel : (item.date ? item.date.substring(5).replace('-','/') : '');
+                    const cntBadge = item.count > 1 ? `<span class="text-[9px] bg-blue-50 text-blue-600 border border-blue-100 px-1 py-0.5 rounded font-black ml-1">${item.count}건 합산</span>` : '';
+                    return `
                     <div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-b-0 text-[10px] sm:text-[11px]">
                         <div class="text-slate-700 font-bold leading-tight break-keep pr-2">
-                            ${item.date ? `<span class="text-slate-400 font-normal mr-1">${item.date.substring(5).replace('-','/')}</span>` : ''}
-                            <span>${window.escapeHtml(item.detail)}</span>
+                            ${dStr ? `<span class="text-slate-400 font-normal mr-1">${dStr}</span>` : ''}
+                            <span>${window.escapeHtml(item.detail)}</span>${cntBadge}
                         </div>
                         <div class="text-slate-900 font-black whitespace-nowrap text-right">
                             ${item.amount.toLocaleString()}원
                         </div>
-                    </div>
-                `).join('');
+                    </div>`;
+                }).join('');
 
                 ih += `
                 <tr onclick="window.toggleYearlyRow('${rowId}')" class="cursor-pointer hover:bg-blue-50/50 transition-colors select-none">
@@ -902,7 +991,8 @@ window.renderReport = () => {
         }
     } else {
         if(incs.length) {
-            incs.forEach(t=>{ 
+            const groupedIncs = groupMonthlyReportRows(incs);
+            groupedIncs.forEach(t=>{ 
                 let dispType = t.type || '';
                 const txYear = String(t.date||'').substring(0,4);
                 const tYear = t.targetYear ? String(t.targetYear) : txYear;
@@ -925,10 +1015,14 @@ window.renderReport = () => {
                 }
                 
                 let noteHtml = t.note ? `<div class="text-[9px] text-slate-400 font-normal mt-0.5 leading-tight break-keep">${t.note}</div>` : '';
+                const cntBadge = t._count > 1 ? `<span class="text-[9px] bg-blue-50 text-blue-600 border border-blue-100 px-1 py-0.5 rounded font-black ml-1">${t._count}건 합산</span>` : '';
+                const dayLabel = (t._dates && t._dates.length > 1)
+                    ? t._dates.map(d => String(d).substring(8) + '일').join(', ')
+                    : `${String(t.date).substring(8)}일`;
                 
                 const mBadgeClass = isDiffYear ? 'text-amber-700 bg-amber-50 border border-amber-200 px-1 rounded font-black' : 'text-blue-500 font-black';
                 const mStr = (t.months && Array.isArray(t.months) && t.months.length > 0) ? `<span class="text-[9px] ${mBadgeClass} ml-1">(${yearPrefix}${t.months.join(',')}월)</span>` : '';
-                 ih+=`<tr><td class="p-2 sm:p-2.5 text-center text-slate-500 font-bold whitespace-nowrap">${String(t.date).substring(8)}일</td><td class="p-2 sm:p-2.5 font-black text-slate-800 text-left leading-tight">${window.escapeHtml(t.name)} ${mStr} ${dispType} ${noteHtml}</td><td class="p-2 sm:p-2.5 text-right font-black text-blue-600 whitespace-nowrap">${(Number(t.amount)||0).toLocaleString()}</td></tr>`; 
+                 ih+=`<tr><td class="p-2 sm:p-2.5 text-center text-slate-500 font-bold whitespace-nowrap">${dayLabel}</td><td class="p-2 sm:p-2.5 font-black text-slate-800 text-left leading-tight">${window.escapeHtml(t.name)} ${mStr} ${dispType}${cntBadge} ${noteHtml}</td><td class="p-2 sm:p-2.5 text-right font-black text-blue-600 whitespace-nowrap">${(Number(t.amount)||0).toLocaleString()}</td></tr>`; 
             });
             
             let catInc = {};
@@ -1010,8 +1104,12 @@ window.renderReport = () => {
             if(!detail) detail = t.type || cat || '지출';
 
             catExpItems[cat].push({
+                memberName: (t.name && t.name !== '비회원' && t.name !== '시스템' && t.name.trim()) ? t.name.trim() : '',
                 date: txDateStr,
                 detail: detail,
+                months: [],
+                note: (t.note && t.note !== '과거 압축' && t.note.trim()) ? t.note.trim() : '',
+                yearTag: '',
                 amount: Number(t.amount)||0
             });
         });
@@ -1033,17 +1131,21 @@ window.renderReport = () => {
                 else if(c.includes('행사')) dispC = `<span class="text-[10px] bg-pink-100 text-pink-700 border border-pink-200 px-1.5 py-0.5 rounded font-black mr-1 shadow-sm whitespace-nowrap">${c}</span>`;
                 else dispC = `<span class="font-black text-slate-800">${window.escapeHtml(c)}</span>`;
 
-                let itemsListHtml = (catExpItems[c] || []).map(item => `
+                const groupedExpItems = groupReportCategoryItems(catExpItems[c] || []);
+                let itemsListHtml = groupedExpItems.map(item => {
+                    const dStr = item.count > 1 ? item.dateLabel : (item.date ? item.date.substring(5).replace('-','/') : '');
+                    const cntBadge = item.count > 1 ? `<span class="text-[9px] bg-rose-50 text-rose-600 border border-rose-100 px-1 py-0.5 rounded font-black ml-1">${item.count}건 합산</span>` : '';
+                    return `
                     <div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-b-0 text-[10px] sm:text-[11px]">
                         <div class="text-slate-700 font-bold leading-tight break-keep pr-2">
-                            ${item.date ? `<span class="text-slate-400 font-normal mr-1">${item.date.substring(5).replace('-','/')}</span>` : ''}
-                            <span>${window.escapeHtml(item.detail)}</span>
+                            ${dStr ? `<span class="text-slate-400 font-normal mr-1">${dStr}</span>` : ''}
+                            <span>${window.escapeHtml(item.detail)}</span>${cntBadge}
                         </div>
                         <div class="text-slate-900 font-black whitespace-nowrap text-right">
                             ${item.amount.toLocaleString()}원
                         </div>
-                    </div>
-                `).join('');
+                    </div>`;
+                }).join('');
 
                 ih += `
                 <tr onclick="window.toggleYearlyRow('${rowId}')" class="cursor-pointer hover:bg-red-50/50 transition-colors select-none">
@@ -1078,7 +1180,15 @@ window.renderReport = () => {
         }
     } else {
         if(exps.length) {
-            exps.forEach(t=>{ ih+=`<tr><td class="p-2 sm:p-2.5 text-center text-slate-500 font-bold whitespace-nowrap">${String(t.date).substring(8)}일</td><td class="p-2 sm:p-2.5 font-black text-slate-800 text-left leading-tight">${window.escapeHtml(t.type)} ${t.note?`<span class="text-[9px] text-slate-400 font-normal block mt-0.5 leading-tight break-keep">${window.escapeHtml(t.note)}</span>`:''}</td><td class="p-2 sm:p-2.5 text-right font-black text-red-600 whitespace-nowrap">${(Number(t.amount)||0).toLocaleString()}</td></tr>`; });
+            const groupedExps = groupMonthlyReportRows(exps);
+            groupedExps.forEach(t=>{
+                const dayLabel = (t._dates && t._dates.length > 1)
+                    ? t._dates.map(d => String(d).substring(8) + '일').join(', ')
+                    : `${String(t.date).substring(8)}일`;
+                const memTag = isGroupableReportMember(t.name) ? ` <span class="text-slate-500 font-bold">(${window.escapeHtml(t.name)})</span>` : '';
+                const cntBadge = t._count > 1 ? `<span class="text-[9px] bg-rose-50 text-rose-600 border border-rose-100 px-1 py-0.5 rounded font-black ml-1">${t._count}건 합산</span>` : '';
+                ih+=`<tr><td class="p-2 sm:p-2.5 text-center text-slate-500 font-bold whitespace-nowrap">${dayLabel}</td><td class="p-2 sm:p-2.5 font-black text-slate-800 text-left leading-tight">${window.escapeHtml(t.type)}${memTag}${cntBadge} ${t.note?`<span class="text-[9px] text-slate-400 font-normal block mt-0.5 leading-tight break-keep">${window.escapeHtml(t.note)}</span>`:''}</td><td class="p-2 sm:p-2.5 text-right font-black text-red-600 whitespace-nowrap">${(Number(t.amount)||0).toLocaleString()}</td></tr>`;
+            });
             
             let catExp = {};
             exps.forEach(t => { 
