@@ -673,6 +673,67 @@ window.renderVote = () => {
     window.switchVoteTab(t); 
 };
 
+function resolveVoteForMember(e, m, targetDate) {
+    let v = null;
+    if (e.pastVotes && e.pastVotes[targetDate] && e.pastVotes[targetDate][m.id]) {
+        v = e.pastVotes[targetDate][m.id];
+    } else if (e.votes && e.votes[m.id]) {
+        const vd = (e.vDate && e.vDate[m.id]) ? e.vDate[m.id] : (e.date || targetDate);
+        if (vd === targetDate) v = e.votes[m.id];
+    } else if (e.guestNames) {
+        const matchedGid = Object.keys(e.guestNames).find(gid => e.guestNames[gid] === m.name && e.votes && e.votes[gid]);
+        if (matchedGid) {
+            const vd = (e.vDate && e.vDate[matchedGid]) ? e.vDate[matchedGid] : (e.date || targetDate);
+            if (vd === targetDate) v = e.votes[matchedGid];
+        }
+    }
+    return v;
+}
+
+function getUniqueVoteParticipants(e, targetDate) {
+    const allM = [...window.getSortedMembers()];
+    if (e.guestNames) {
+        Object.keys(e.guestNames).forEach(gid => {
+            if (!allM.find(x => x.id === gid || x.name === e.guestNames[gid])) {
+                const isExt = gid.startsWith('ext_team_') || String(e.guestNames[gid]).includes('[외부팀]');
+                allM.push({ id: gid, name: e.guestNames[gid], role: isExt ? '외부팀' : '초청선수', isGuest: true });
+            }
+        });
+    }
+
+    const seenIds = new Set();
+    const byName = new Map();
+    const voteRank = (val, mObj) => {
+        const isDefinitive = val === 'attend' || val === 'late' || val === 'absent';
+        const isSelf = !(e.proxyVotes && e.proxyVotes[mObj.id]);
+        const isRegular = !mObj.isGuest && mObj.role !== '초청선수' && mObj.role !== '파트너';
+        return (isDefinitive ? 100 : (val === 'pending' ? 10 : 0)) + (isSelf ? 20 : 0) + (isRegular ? 5 : 0);
+    };
+
+    allM.forEach(m => {
+        if (!m || !m.name) return;
+        if (seenIds.has(m.id)) return;
+        seenIds.add(m.id);
+
+        const v = resolveVoteForMember(e, m, targetDate);
+        const isExt = String(m.id).startsWith('ext_team_') || String(m.name).includes('[외부팀]');
+        const isGuest = m.isGuest || m.role === '초청선수' || isExt;
+        if (isGuest && v !== 'attend' && v !== 'late') return;
+
+        let dispName = m.name;
+        if (isGuest && e.guestNames && e.guestNames[m.id]) dispName = e.guestNames[m.id];
+        if (isExt) dispName = dispName.replace('[외부팀]', '').trim();
+        const normKey = (isExt ? '__ext__:' : '') + String(dispName || '').trim();
+
+        const existing = byName.get(normKey);
+        if (!existing || voteRank(v, m) > voteRank(existing.v, existing.m)) {
+            byName.set(normKey, { m, v, isExt, isGuest, dispName });
+        }
+    });
+
+    return Array.from(byName.values());
+}
+
 window.renderVoteTeam = () => {
     const today = window.getTodayString();
     const l = (teamEvents||[])
@@ -733,40 +794,8 @@ window.renderVoteTeam = () => {
     let attCnt=0, latCnt=0, absCnt=0, penCnt=0, novCnt=0;
     const posPriority = { '공격수': 1, '세터': 2, '좌수비': 3, '우수비': 4, '미정': 5 };
 
-    const seenIds = new Set(), seenNames = new Set();
-    const allM = [...window.getSortedMembers()];
-    if (e.guestNames) {
-        Object.keys(e.guestNames).forEach(gid => {
-            if (!allM.find(x => x.id === gid || x.name === e.guestNames[gid])) {
-                const isExt = gid.startsWith('ext_team_') || String(e.guestNames[gid]).includes('[외부팀]');
-                allM.push({ id: gid, name: e.guestNames[gid], role: isExt ? '외부팀' : '초청선수', isGuest: true });
-            }
-        });
-    }
-    allM.forEach(m => {
-        if (!m || !m.name) return;
-        if (seenIds.has(m.id)) return;
-        seenIds.add(m.id);
-        let v = null;
-        if (e.pastVotes && e.pastVotes[targetDate] && e.pastVotes[targetDate][m.id]) {
-            v = e.pastVotes[targetDate][m.id];
-        } else if (e.votes && e.votes[m.id]) {
-            const vd = (e.vDate && e.vDate[m.id]) ? e.vDate[m.id] : (e.date || targetDate);
-            if (vd === targetDate) v = e.votes[m.id];
-        } else if (e.guestNames) {
-            const matchedGid = Object.keys(e.guestNames).find(gid => e.guestNames[gid] === m.name && e.votes && e.votes[gid]);
-            if (matchedGid) {
-                const vd = (e.vDate && e.vDate[matchedGid]) ? e.vDate[matchedGid] : (e.date || targetDate);
-                if (vd === targetDate) v = e.votes[matchedGid];
-            }
-        }
-        
-        const isExt = String(m.id).startsWith('ext_team_') || String(m.name).includes('[외부팀]');
-        const isGuest = m.isGuest || m.role === '초청선수' || isExt;
-
-        // 초청선수/외부팀이면서 이번 회차에 참석/늦참이 아니면(불참, 미정, 과거 투표) 리스트에서 완전히 제외
-        if (isGuest && (v !== 'attend' && v !== 'late')) return;
-        
+    const participants = getUniqueVoteParticipants(e, targetDate);
+    participants.forEach(({ m, v, isExt, isGuest, dispName }) => {
         const gCnt = (e.guestCounts && e.guestCounts[m.id]) ? (parseInt(e.guestCounts[m.id]) || 1) : 1;
         
         let gText = '';
@@ -798,19 +827,6 @@ window.renderVoteTeam = () => {
         const proxyVal = e.proxyVotes ? e.proxyVotes[m.id] : null;
         const proxyLabel = (proxyVal && typeof proxyVal === 'string') ? `대리(${proxyVal})` : '대리';
         const proxyBadge = (proxyVal && v && v !== 'pending') ? `<span class="text-[9px] bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-200 px-1 py-0.5 rounded-md border border-amber-200 dark:border-amber-800/50 ml-1 font-black">${proxyLabel}</span>` : '';
-        
-        let dispName = m.name;
-        if (isGuest && e.guestNames && e.guestNames[m.id]) {
-            dispName = e.guestNames[m.id];
-        }
-        if (isExt) {
-            dispName = dispName.replace('[외부팀]', '').trim();
-        }
-        if (seenNames.has(dispName) && (!v || v === 'pending')) {
-            return;
-        }
-        seenNames.add(dispName); {
-        }
         
         let posBadge = '';
         if (!isExt && (v === 'attend' || v === 'late') && m.position) {
@@ -900,54 +916,15 @@ window.shareKakaoVoteTeam = async () => {
     const targetDate = window.getNextRecurringDate(e);
     let att = [], lat = [], abs = [], pen = [];
     let attCount = 0, latCount = 0;
-    const seenIds = new Set(), seenNames = new Set();
-    const allM = [...window.getSortedMembers()];
-    if (e.guestNames) {
-        Object.keys(e.guestNames).forEach(gid => {
-            if (!allM.find(x => x.id === gid || x.name === e.guestNames[gid])) {
-                const isExt = gid.startsWith('ext_team_') || String(e.guestNames[gid]).includes('[외부팀]');
-                allM.push({ id: gid, name: e.guestNames[gid], role: isExt ? '외부팀' : '초청선수', isGuest: true });
-            }
-        });
-    }
-    allM.forEach(m => {
-        if (!m || !m.name) return;
-        
+    const participants = getUniqueVoteParticipants(e, targetDate);
+    participants.forEach(({ m, v, isExt, dispName: cleanName }) => {
         // [수정] 정회원 외 파트너 등급은 운동투표 공유정보에서 완전 제외
         if (m.role === '파트너' || String(m.role || '').includes('파트너')) return;
 
-        let v = null;
-        if (e.pastVotes && e.pastVotes[targetDate] && e.pastVotes[targetDate][m.id]) {
-            v = e.pastVotes[targetDate][m.id];
-        } else if (e.votes && e.votes[m.id]) {
-            const vd = (e.vDate && e.vDate[m.id]) ? e.vDate[m.id] : (e.date || targetDate);
-            if (vd === targetDate) v = e.votes[m.id];
-        } else if (e.guestNames) {
-            const matchedGid = Object.keys(e.guestNames).find(gid => e.guestNames[gid] === m.name && e.votes && e.votes[gid]);
-            if (matchedGid) {
-                const vd = (e.vDate && e.vDate[matchedGid]) ? e.vDate[matchedGid] : (e.date || targetDate);
-                if (vd === targetDate) v = e.votes[matchedGid];
-            }
-        }
-        
-        const isExt = String(m.id).startsWith('ext_team_') || String(m.name).includes('[외부팀]');
-        const isGuest = m.isGuest || m.role === '초청선수' || isExt;
-        
-        // 초청선수/외부팀은 이번 회차(targetDate)에 참석 또는 늦참으로 투표한 경우에만 포함! (불참/미투표/과거데이터는 제외)
-        if (isGuest && (v !== 'attend' && v !== 'late')) return;
-        if (seenIds.has(m.id)) return; seenIds.add(m.id);
-        
         const gCnt = (e.guestCounts && e.guestCounts[m.id]) ? (parseInt(e.guestCounts[m.id]) || 1) : 1;
-        let cleanName = m.name;
-        if (isGuest && e.guestNames && e.guestNames[m.id]) {
-            cleanName = e.guestNames[m.id];
-        }
-        
         let dispName = cleanName;
-        if (seenNames.has(cleanName) && (!v || v === 'pending')) return;
-        seenNames.add(cleanName);
         if (isExt) {
-            dispName = `[외부팀] ${cleanName.replace('[외부팀]', '').trim()} (총 ${gCnt}명)`;
+            dispName = `[외부팀] ${cleanName} (총 ${gCnt}명)`;
         } else if (gCnt > 1) {
             dispName = `${cleanName} (외 ${gCnt - 1}명)`;
         }
