@@ -361,6 +361,7 @@ window.renderMemberList = () => {
         const rp = m.role==='파트너';
         const color = roleColors[m.role] || '#334155';
         const statusBadgeHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
+        const jokguBadgeHtml = window.getJokguAssocBadgeHtml ? window.getJokguAssocBadgeHtml(m) : '';
         const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, isMobile ? 'w-14 h-14' : 'w-12 h-12', isMobile ? 'text-base' : 'text-sm') : '';
         const isSelfRow = curUid && m.id === curUid;
         if (isMobile) {
@@ -385,6 +386,7 @@ window.renderMemberList = () => {
                                     <div class="font-black text-slate-900 dark:text-white text-sm flex items-center">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
                                     <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
                                     ${statusBadgeHtml}
+                                    ${jokguBadgeHtml}
                                     ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
                                 </div>
                             </div>
@@ -419,6 +421,7 @@ window.renderMemberList = () => {
                         <div class="font-black text-slate-900 dark:text-white text-[11px] sm:text-sm flex items-center whitespace-nowrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
                         <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm whitespace-nowrap leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
                         ${statusBadgeHtml}
+                        ${jokguBadgeHtml}
                         ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
                     </div>
                 </div>
@@ -442,6 +445,12 @@ window.getMemberStatusBadgeHtml = (status) => {
     return `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50 leading-none inline-flex items-center whitespace-nowrap">부상</span>`;
 };
 
+window.getJokguAssocBadgeHtml = (m) => {
+    const assocId = String(m?.jokguAssocId || '').trim();
+    if (!assocId) return '';
+    return `<span class="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 아이디: ${window.escapeHtml(assocId)}">협회가입</span>`;
+};
+
 window.showAdminForm = () => { 
     window.resetMemberForm(); 
     window.setText('member-form-title', '신규 회원 가입');
@@ -456,7 +465,7 @@ window.showAdminForm = () => {
 };
 
 window.isMemberFormDirty = () => {
-    const fields = ['name', 'phone', 'birth', 'joinDate', 'address', 'position', 'division', 'backNo', 'topSize', 'bottomSize', 'score', 'bonus'];
+    const fields = ['name', 'phone', 'birth', 'joinDate', 'address', 'position', 'division', 'backNo', 'topSize', 'bottomSize', 'jokguAssocId', 'score', 'bonus'];
     return fields.some(k => {
         const val = window.getVal('m-' + k);
         return val && val !== '' && val !== '0' && val !== 0;
@@ -478,7 +487,7 @@ window.resetMemberForm = (force = true) => {
         
         // 폼 초기화 및 모든 필드 재활성화
         editingMemberId = null;
-        const fields = ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','status','backNo','topSize','bottomSize','score','bonus'];
+        const fields = ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','status','backNo','topSize','bottomSize','jokguAssocId','score','bonus'];
         fields.forEach(k => {
             const el = window.$('m-'+k);
             if(el) { 
@@ -518,7 +527,7 @@ window.resetMemberForm = (force = true) => {
 window.editMember = id => {
     const m = (members||[]).find(x=>x.id===id); if(!m) return;
     editingMemberId = id;
-    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score'].forEach(k=>window.setVal('m-'+k, m[k] || ''));
+    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','jokguAssocId','score'].forEach(k=>window.setVal('m-'+k, m[k] || ''));
     window.setVal('m-status', m.status || '정상');
     if (window.initMemberProfilePhotoFromMember) window.initMemberProfilePhotoFromMember(m);
     
@@ -629,7 +638,7 @@ window.addOrUpdateMember = async () => {
     }
     
     const m = { id: editingMemberId || 'm_'+Date.now(), score: 0 };
-    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score'].forEach(k => m[k] = window.$('m-'+k)?.value.trim()||'');
+    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','jokguAssocId','score'].forEach(k => m[k] = window.$('m-'+k)?.value.trim()||'');
     m.status = window.$('m-status')?.value.trim() || '정상';
     m.birthType = document.querySelector('input[name="m-birthType"]:checked')?.value || 'solar'; // [추가] 생일 구분 저장
     if(!m.name) { window.isSavingData = false; return window.showAlert("이름은 필수입니다."); }
