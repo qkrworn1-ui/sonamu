@@ -345,7 +345,18 @@ window.renderMemberList = () => {
     const hasActionCol = isAdminUser || (curUid && curUid !== 'master' && sList.some(x => x.id === curUid));
     const thead = window.$('member-thead');
     if (isTrash) {
-        thead.innerHTML = `<tr><th colspan="7" class="p-2 sm:p-3 bg-red-50 dark:bg-red-950/40 text-red-500 font-black text-[11px] sm:text-sm">삭제된 회원 <button onclick="window.emptyTrash('member')" class="ml-2 bg-red-600 text-white px-2 py-1 rounded text-[10px] sm:text-xs btn-touch shadow-sm">완전 비우기</button></th></tr>`;
+        thead.innerHTML = `<tr><th colspan="7" class="p-2 sm:p-3 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 font-black text-[11px] sm:text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                    <input type="checkbox" id="trash-member-select-all" onchange="window.toggleAllTrashMembers(this.checked)" class="w-4 h-4 accent-red-600 rounded cursor-pointer">
+                    <span>삭제된 회원 (${sList.length}명)</span>
+                </label>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="btn-trash-delete-selected" onclick="window.permanentDeleteSelectedMembers()" class="bg-neutral-900 dark:bg-red-600 text-white px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-black btn-touch shadow-sm">선택 완전삭제</button>
+                    <button type="button" onclick="window.emptyTrash('member')" class="bg-red-600/90 text-white px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-black btn-touch shadow-sm">전체 비우기</button>
+                </div>
+            </div>
+        </th></tr>`;
     } else if (isMobile) {
         thead.innerHTML = `<tr><th class="p-3 bg-slate-800 dark:bg-slate-950 text-white text-[11px] font-black tracking-widest uppercase">명단 (세로보기 최적화)</th></tr>`;
     } else {
@@ -356,7 +367,20 @@ window.renderMemberList = () => {
         const displayNo = m.backNo ? String(m.backNo).padStart(2, '0') : '00';
         const backNoHtml = `<span class="text-[9px] sm:text-[10px] text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1 py-0.5 rounded mr-1.5 font-black whitespace-nowrap inline-block text-center min-w-[34px] sm:min-w-[42px] tracking-tighter">No.${displayNo}</span>`;
         if(isTrash) {
-            return `<tr class="bg-red-50 dark:bg-red-950/30 border-b border-red-100 dark:border-red-900/40"><td class="p-1.5 sm:p-3 text-center text-slate-500 dark:text-slate-400 font-black text-[10px] sm:text-xs">${i+1}</td><td class="p-1.5 sm:p-3 font-black text-slate-800 dark:text-slate-100 text-left flex items-center gap-1 text-[11px] sm:text-sm whitespace-nowrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span> <span class="text-[9px] bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded font-normal ml-1 text-slate-600 dark:text-slate-300">${window.escapeHtml(m.role)}</span> ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}</td><td colspan="4" class="p-1.5 sm:p-3 text-right whitespace-nowrap"><button onclick="window.restoreMember('${m.id}')" class="bg-blue-600 text-white px-2 py-1 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-black shadow-sm btn-touch">계정 복구</button></td></tr>`;
+            return `<tr class="bg-red-50/70 dark:bg-red-950/30 border-b border-red-100 dark:border-red-900/40">
+                <td class="p-1.5 sm:p-3 text-center">
+                    <input type="checkbox" class="trash-member-cb w-4 h-4 accent-red-600 rounded cursor-pointer" value="${m.id}" onchange="window.updateTrashMemberSelectState()">
+                </td>
+                <td class="p-1.5 sm:p-3 font-black text-slate-800 dark:text-slate-100 text-left text-[11px] sm:text-sm">
+                    <div class="flex items-center gap-1 flex-wrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span> <span class="text-[9px] bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded font-normal text-slate-600 dark:text-slate-300">${window.escapeHtml(m.role)}</span> ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}</div>
+                </td>
+                <td colspan="4" class="p-1.5 sm:p-3 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                        <button type="button" onclick="window.restoreMember('${m.id}')" class="bg-blue-600 text-white px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-black shadow-sm btn-touch">복구</button>
+                        <button type="button" onclick="window.permanentDeleteMember('${m.id}')" class="bg-red-600 text-white px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-black shadow-sm btn-touch">완전삭제</button>
+                    </div>
+                </td>
+            </tr>`;
         }
         const rp = m.role==='파트너';
         const color = roleColors[m.role] || '#334155';
@@ -734,6 +758,7 @@ window.deleteMember = async id => {
         if(window.isSavingData) return; window.isSavingData = true;
         const m = (members||[]).find(x=>x.id===id);
         if(m) {
+            if (window._purgedMemberIds) window._purgedMemberIds = window._purgedMemberIds.filter(pid => pid !== id);
             deletedMembers.push({...m, deletedAt: new Date().toISOString()});
             members = members.filter(x=>x.id!==id);
             window.updateUI(); await window.saveData('members', true);
@@ -747,11 +772,65 @@ window.restoreMember = async id => {
     const m = (deletedMembers||[]).find(x=>x.id===id);
     if(m) {
         delete m.deletedAt;
+        if (!window._purgedMemberIds) window._purgedMemberIds = [];
+        if (!window._purgedMemberIds.includes(id)) window._purgedMemberIds.push(id);
         members.push(m);
         deletedMembers = deletedMembers.filter(x=>x.id!==id);
         window.updateUI(); await window.saveData('members', true);
     }
     window.isSavingData = false;
+};
+
+window.toggleAllTrashMembers = (checked) => {
+    document.querySelectorAll('.trash-member-cb').forEach(cb => { cb.checked = !!checked; });
+    window.updateTrashMemberSelectState();
+};
+
+window.updateTrashMemberSelectState = () => {
+    const cbs = Array.from(document.querySelectorAll('.trash-member-cb'));
+    const checkedCount = cbs.filter(cb => cb.checked).length;
+    const allCb = window.$('trash-member-select-all');
+    if (allCb) allCb.checked = cbs.length > 0 && checkedCount === cbs.length;
+    const btn = window.$('btn-trash-delete-selected');
+    if (btn) btn.textContent = checkedCount > 0 ? `선택 완전삭제 (${checkedCount}명)` : '선택 완전삭제';
+};
+
+async function executePermanentDeleteMembers(ids) {
+    if (!ids || !ids.length || window.isSavingData) return;
+    window.isSavingData = true;
+    try {
+        if (!window._purgedMemberIds) window._purgedMemberIds = [];
+        const idSet = new Set(ids);
+        ids.forEach(id => {
+            if (!window._purgedMemberIds.includes(id)) window._purgedMemberIds.push(id);
+        });
+        deletedMembers = (deletedMembers || []).filter(m => !idSet.has(m.id));
+        window.renderMemberList();
+        await window.saveData('members', true);
+        window.showToast(`${ids.length}명의 회원이 영구 삭제되었습니다.`);
+    } finally {
+        window.isSavingData = false;
+    }
+}
+
+window.permanentDeleteMember = (id) => {
+    if (!window.isFullAdmin()) return window.showAlert("권한이 없습니다.");
+    const m = (deletedMembers || []).find(x => x.id === id);
+    if (!m) return;
+    window.showConfirm(`'${m.name}' 회원을 휴지통에서 완전 삭제하시겠습니까?\n(계정 복구가 불가하며, 과거 회계/경기 기록은 유지됩니다.)`, () => {
+        executePermanentDeleteMembers([id]);
+    });
+};
+
+window.permanentDeleteSelectedMembers = () => {
+    if (!window.isFullAdmin()) return window.showAlert("권한이 없습니다.");
+    const ids = Array.from(document.querySelectorAll('.trash-member-cb:checked')).map(cb => cb.value).filter(Boolean);
+    if (!ids.length) return window.showAlert("완전 삭제할 회원을 선택해 주세요.");
+    const names = (deletedMembers || []).filter(m => ids.includes(m.id)).map(m => m.name).slice(0, 5).join(', ');
+    const more = ids.length > 5 ? ` 외 ${ids.length - 5}명` : '';
+    window.showConfirm(`선택한 ${ids.length}명(${names}${more})을 휴지통에서 완전 삭제하시겠습니까?\n(계정 복구가 불가하며, 과거 회계/경기 기록은 유지됩니다.)`, () => {
+        executePermanentDeleteMembers(ids);
+    });
 };
 
 // --- [회원 프로필 사진: 아바타 렌더링 · 갤러리 선택 · 얼굴 크롭] ---

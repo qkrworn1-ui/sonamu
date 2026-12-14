@@ -843,11 +843,12 @@ window.saveData = async (type = 'all', msg = false, force = false, forceData = n
                 return merged;
             };
 
-            // 삭제 휴지통 등 ID 배열 합집합 병합 (다중 관리자 동시 삭제 시 이력 유실 방지)
-            const mergeDeletedLists = (localDel, serverDel) => {
+            // 삭제 휴지통 등 ID 배열 합집합 병합 (영구 삭제/복구된 ID는 제외)
+            const mergeDeletedLists = (localDel, serverDel, excludedIds = []) => {
+                const exSet = new Set(excludedIds || []);
                 const map = new Map();
                 [...(serverDel || []), ...(localDel || [])].forEach(item => {
-                    if (item && item.id) map.set(item.id, item);
+                    if (item && item.id && !exSet.has(item.id)) map.set(item.id, item);
                 });
                 return Array.from(map.values());
             };
@@ -872,7 +873,7 @@ window.saveData = async (type = 'all', msg = false, force = false, forceData = n
                 
                 // 데이터 스냅샷 주입 지원
                 const currentMembers = (type === 'members' && forceData) ? forceData : members;
-                const mergedDeletedMembers = mergeDeletedLists(deletedMembers, curD.deletedMembers);
+                const mergedDeletedMembers = mergeDeletedLists(deletedMembers, curD.deletedMembers, window._purgedMemberIds || []);
                 const mergedMembers = mergeData(currentMembers, curD.members, [], mergedDeletedMembers.map(m => m.id));
                 
                 const updateD = { 

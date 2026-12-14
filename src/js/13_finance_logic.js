@@ -364,9 +364,13 @@ window.emptyTrash = async c => {
     window.showConfirm("영구 삭제하시겠습니까?", async ()=>{ 
         if(window.isSavingData) return; window.isSavingData=true; 
         if(c === 'member') {
+            if (!window._purgedMemberIds) window._purgedMemberIds = [];
+            (deletedMembers || []).forEach(m => {
+                if (m && m.id && !window._purgedMemberIds.includes(m.id)) window._purgedMemberIds.push(m.id);
+            });
             deletedMembers = [];
             window.renderMemberList();
-            await window.saveData('members');
+            await window.saveData('members', true);
         } else {
             deletedTransactions=(deletedTransactions||[]).filter(t=>t.category!==c); 
             window.renderTransactionLists(); 
