@@ -79,11 +79,11 @@ window.selectAccount = (type, value) => {
         const memberBtn = window.$('btn-income-member');
         const memberDisplay = window.$('income-member-display');
         
-        if (value.includes('특별찬조') || value === '은행이자및캐쉬백') {
+        if (value.includes('특별찬조') || value === '은행이자및캐쉬백' || value === '상금/대체입금') {
             if(memberBtn) {
                 memberBtn.classList.add('opacity-50', 'pointer-events-none', 'bg-slate-50');
             }
-            if(memberDisplay) memberDisplay.innerText = value === '은행이자및캐쉬백' ? '해당없음 (비고란 입력)' : '비회원 (비고란에 성명 입력)';
+            if(memberDisplay) memberDisplay.innerText = value.includes('특별찬조') ? '비회원 (비고란에 성명 입력)' : '해당없음 (비고란 입력)';
             window.setVal('income-member', ''); // 회원 선택 해제
         } else {
             if(memberBtn) {

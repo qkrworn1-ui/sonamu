@@ -272,7 +272,7 @@ window.editTransaction = id => {
         
         const noteEl = window.$('income-note');
         if (noteEl) {
-            if (String(t.type).includes('특별찬조') || String(t.type).includes('찬조금') || t.type === '직접입력' || String(t.type).includes('식대') || t.type === '은행이자및캐쉬백' || t.type === '상금/대체입금' || String(t.type).includes('참가비') || t.note) {
+            if (String(t.type).includes('특별찬조') || String(t.type).includes('찬조금') || t.type === '직접입력' || String(t.type).includes('식대') || t.type === '은행이자및캐쉬백' || t.type === '상금/대체입금' || String(t.type).includes('참가비') || String(t.type).includes('송년회비') || String(t.type).includes('야유회비') || t.note) {
                 noteEl.classList.remove('hidden');
                 noteEl.placeholder = String(t.type).includes('비회원') ? '비고 (성명, 내역 등 기재)' : (t.type === '상금/대체입금' ? '비고 (대회명, 입금자명, 내역 등 기재)' : (String(t.type).includes('대회') ? '비고 (대회명, 부서 등 기재)' : (String(t.type).includes('행사') ? '비고 (행사명, 내용 등 기재)' : (t.type === '은행이자및캐쉬백' ? '비고 (예금이자, 캐쉬백 등)' : '비고 (내용 등)'))));
             } else {
@@ -311,7 +311,7 @@ window.editTransaction = id => {
     }
 
     // 8. 상단 내역 수정 안내 배너 노출
-    const editContainer = window.$(c + '-view')?.querySelector('.bg-white.p-6');
+    const editContainer = window.$(c + '-form-box') || window.$(c + '-view')?.querySelector('.bg-white');
     if (editContainer) {
         let banner = window.$('finance-edit-banner-' + c);
         if (!banner) {
