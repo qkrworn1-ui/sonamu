@@ -445,10 +445,13 @@ window.getMemberStatusBadgeHtml = (status) => {
     return `<span class="text-[9px] sm:text-[10px] font-black border px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50 leading-none inline-flex items-center whitespace-nowrap">부상</span>`;
 };
 
+window.isJokguAssocMember = (m) => {
+    return Boolean(m && (m.jokguAssocMember === true || String(m.jokguAssocId || '').trim() !== ''));
+};
+
 window.getJokguAssocBadgeHtml = (m) => {
-    const assocId = String(m?.jokguAssocId || '').trim();
-    if (!assocId) return '';
-    return `<span class="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 아이디: ${window.escapeHtml(assocId)}">협회가입</span>`;
+    if (!window.isJokguAssocMember(m)) return '';
+    return `<span class="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 가입회원">협회가입</span>`;
 };
 
 window.showAdminForm = () => { 
@@ -465,7 +468,8 @@ window.showAdminForm = () => {
 };
 
 window.isMemberFormDirty = () => {
-    const fields = ['name', 'phone', 'birth', 'joinDate', 'address', 'position', 'division', 'backNo', 'topSize', 'bottomSize', 'jokguAssocId', 'score', 'bonus'];
+    const fields = ['name', 'phone', 'birth', 'joinDate', 'address', 'position', 'division', 'backNo', 'topSize', 'bottomSize', 'score', 'bonus'];
+    if (window.$('m-jokguAssocMember')?.checked) return true;
     return fields.some(k => {
         const val = window.getVal('m-' + k);
         return val && val !== '' && val !== '0' && val !== 0;
@@ -487,7 +491,7 @@ window.resetMemberForm = (force = true) => {
         
         // 폼 초기화 및 모든 필드 재활성화
         editingMemberId = null;
-        const fields = ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','status','backNo','topSize','bottomSize','jokguAssocId','score','bonus'];
+        const fields = ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','status','backNo','topSize','bottomSize','score','bonus'];
         fields.forEach(k => {
             const el = window.$('m-'+k);
             if(el) { 
@@ -498,6 +502,9 @@ window.resetMemberForm = (force = true) => {
             }
         });
         
+        const jCb = window.$('m-jokguAssocMember');
+        if (jCb) { jCb.checked = false; jCb.disabled = false; }
+
         ['m-score-container', 'm-bonus-container', 'm-current-mileage-display', 'm-bonus-mileage-display'].forEach(id => {
             const el = window.$(id);
             if(el) el.classList.add('hidden');
@@ -527,7 +534,9 @@ window.resetMemberForm = (force = true) => {
 window.editMember = id => {
     const m = (members||[]).find(x=>x.id===id); if(!m) return;
     editingMemberId = id;
-    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','jokguAssocId','score'].forEach(k=>window.setVal('m-'+k, m[k] || ''));
+    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score'].forEach(k=>window.setVal('m-'+k, m[k] || ''));
+    const jCb = window.$('m-jokguAssocMember');
+    if (jCb) jCb.checked = window.isJokguAssocMember(m);
     window.setVal('m-status', m.status || '정상');
     if (window.initMemberProfilePhotoFromMember) window.initMemberProfilePhotoFromMember(m);
     
@@ -638,7 +647,9 @@ window.addOrUpdateMember = async () => {
     }
     
     const m = { id: editingMemberId || 'm_'+Date.now(), score: 0 };
-    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','jokguAssocId','score'].forEach(k => m[k] = window.$('m-'+k)?.value.trim()||'');
+    ['name','role','loginId','loginPw','phone','birth','joinDate','address','position','division','backNo','topSize','bottomSize','score'].forEach(k => m[k] = window.$('m-'+k)?.value.trim()||'');
+    m.jokguAssocMember = !!window.$('m-jokguAssocMember')?.checked;
+    if (!m.jokguAssocMember) m.jokguAssocId = '';
     m.status = window.$('m-status')?.value.trim() || '정상';
     m.birthType = document.querySelector('input[name="m-birthType"]:checked')?.value || 'solar'; // [추가] 생일 구분 저장
     if(!m.name) { window.isSavingData = false; return window.showAlert("이름은 필수입니다."); }
@@ -1146,7 +1157,8 @@ function getMemberSummaryList(ignoreSearch = false) {
     const query = ignoreSearch ? '' : (window.$('member-summary-search')?.value || '').trim().toLowerCase();
     const filtered = query
         ? rawList.filter(m => {
-            const hay = `${m.name || ''} ${m.role || ''} ${m.position || ''} ${m.division || ''} ${m.phone || ''} ${m.backNo || ''} ${m.topSize || ''} ${m.bottomSize || ''} ${m.jokguAssocId || ''}`.toLowerCase();
+            const assocTag = window.isJokguAssocMember(m) ? '협회가입 대한족구협회' : '';
+            const hay = `${m.name || ''} ${m.role || ''} ${m.position || ''} ${m.division || ''} ${m.phone || ''} ${m.backNo || ''} ${m.topSize || ''} ${m.bottomSize || ''} ${assocTag}`.toLowerCase();
             return hay.includes(query);
         })
         : rawList;
@@ -1300,9 +1312,8 @@ window.renderMemberSummary = () => {
         const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, 'w-9 h-9', 'text-xs') : '';
         const roleColor = (typeof roleColors !== 'undefined' && roleColors[m.role]) ? roleColors[m.role] : '#334155';
         const statusHtml = window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : '';
-        const assocId = String(m.jokguAssocId || '').trim();
-        const assocPillHtml = assocId
-            ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-black bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none">협회ID: ${window.escapeHtml(assocId)}</span>`
+        const assocPillHtml = window.isJokguAssocMember(m)
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-black bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none">협회가입</span>`
             : '';
 
         const topVal = String(m.topSize || '').trim();
@@ -1387,8 +1398,7 @@ function buildMemberSummaryShareText() {
         const top = String(m.topSize || '').trim();
         const bottom = String(m.bottomSize || '').trim();
         const sizeStr = (top || bottom) ? ` | 상의:${top || '-'}/하의:${bottom || '-'}` : '';
-        const assocIdVal = String(m.jokguAssocId || '').trim();
-        const assocStr = assocIdVal ? ` | 협회ID:${assocIdVal}` : '';
+        const assocStr = window.isJokguAssocMember(m) ? ` | 협회가입` : '';
         const phoneStr = includePhone && m.phone ? ` / ${m.phone}` : '';
         const statusStr = (m.status && m.status !== '활동') ? ` (${m.status})` : '';
         lines.push(`${i + 1}. ${noTag}${m.name || ''}${statusStr} (${info})${sizeStr}${assocStr}${phoneStr}`);
