@@ -112,7 +112,10 @@ window.selectAccount = (type, value) => {
 window.openMemberSelectModal = () => {
     const m = window.$('member-select-modal');
     if(m) { m.classList.remove('hidden'); m.classList.add('flex'); setTimeout(() => m.classList.add('opacity-100'), 10); }
-    window.setHtml('member-select-list', window.getSortedMembers().filter(x=>x.role!=='파트너' && x.role!=='준회원' && x.role!=='초청선수').map(x=>`<button onclick="window.selectIncomeMember('${x.name}')" class="bg-slate-50 border border-slate-200 py-3.5 px-2 rounded-xl font-black text-slate-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-colors btn-touch text-sm text-center shadow-sm w-full">${x.name}</button>`).join(''));
+    const sorted = window.getSortedMembers()
+        .filter(x => x.role !== '파트너' && x.role !== '준회원' && x.role !== '초청선수')
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    window.setHtml('member-select-list', sorted.map(x => `<button onclick="window.selectIncomeMember('${x.name}')" class="bg-slate-50 border border-slate-200 py-3.5 px-2 rounded-xl font-black text-slate-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition-colors btn-touch text-sm text-center shadow-sm w-full">${x.name}</button>`).join(''));
     if(window.lucide) window.lucide.createIcons();
 };
 
