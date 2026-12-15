@@ -25,6 +25,8 @@ window.openMyProfile = () => {
     window.$('m-backNo').value = m.backNo || "";
     window.$('m-topSize').value = m.topSize || "";
     window.$('m-bottomSize').value = m.bottomSize || "";
+    const jCb = window.$('m-jokguAssocMember');
+    if (jCb && window.isJokguAssocMember) jCb.checked = window.isJokguAssocMember(m);
     if (window.initMemberProfilePhotoFromMember) window.initMemberProfilePhotoFromMember(m);
     
     // 내 정보 수정 시에는 역할/이름/가입일/등번호/포지션/출전부만 관리자 제한 (사진/연락처/상태/사이즈/비밀번호 등은 본인 변경 가능)
@@ -52,6 +54,7 @@ window.openMyProfile = () => {
     window.$('m-bonus-container')?.classList.add('hidden');
     window.$('m-current-mileage-display')?.classList.add('hidden');
     window.$('m-bonus-mileage-display')?.classList.add('hidden');
+    if (window.renderBackNoSuggestions) window.renderBackNoSuggestions();
 
     const modal = window.$('member-form-container');
     modal.classList.replace('hidden', 'flex');
