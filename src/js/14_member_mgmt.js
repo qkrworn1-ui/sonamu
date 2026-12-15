@@ -478,16 +478,66 @@ window.getJokguAssocBadgeHtml = (m) => {
     return `<span class="inline-flex items-center text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 가입회원">KJA</span>`;
 };
 
+window.getAvailableBackNumbers = (excludeId = null, limit = 6) => {
+    const used = new Set();
+    (members || []).forEach(x => {
+        if (!x || x.id === excludeId || x.role === '초청선수') return;
+        const n = parseInt(String(x.backNo || '').trim(), 10);
+        if (!isNaN(n) && n > 0) used.add(n);
+    });
+    const res = [];
+    let num = 1;
+    while (res.length < limit && num < 999) {
+        if (!used.has(num)) res.push(num);
+        num++;
+    }
+    return res;
+};
+
+window.renderBackNoSuggestions = () => {
+    const wrap = window.$('m-backno-suggest-wrap');
+    const listEl = window.$('m-backno-suggest-list');
+    const backInput = window.$('m-backNo');
+    if (!wrap || !listEl || !backInput) return;
+
+    const curVal = String(backInput.value || '').trim();
+    if (curVal !== '' || backInput.disabled || !window.isFullAdmin()) {
+        wrap.classList.add('hidden');
+        return;
+    }
+
+    const nums = window.getAvailableBackNumbers(editingMemberId, 6);
+    if (!nums.length) {
+        wrap.classList.add('hidden');
+        return;
+    }
+    listEl.innerHTML = nums.map((n, idx) => {
+        const cls = idx === 0
+            ? 'bg-neutral-900 dark:bg-red-600 text-white border-transparent shadow-xs'
+            : 'bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-zinc-800';
+        return `<button type="button" onclick="window.selectSuggestedBackNo(${n})" class="px-2.5 py-1 rounded-lg border text-[11px] font-black transition-all btn-touch">${n}번${idx === 0 ? ' (추천)' : ''}</button>`.replace('class="', `class="${cls} `);
+    }).join('');
+    wrap.classList.remove('hidden');
+};
+
+window.selectSuggestedBackNo = (num) => {
+    window.setVal('m-backNo', String(num));
+    window.renderBackNoSuggestions();
+    if (window.showToast) window.showToast(`등번호 ${num}번이 입력되었습니다.`);
+};
+
 window.showAdminForm = () => { 
     window.resetMemberForm(); 
     window.setText('member-form-title', '신규 회원 가입');
     window.$('btn-member-submit').innerText = '신규 가입 완료';
+    window.renderBackNoSuggestions();
     const c = window.$('member-form-container');
     c.classList.remove('hidden'); 
     c.classList.add('flex');
     setTimeout(() => {
         c.classList.add('opacity-100');
         window.$('member-form-card').classList.add('scale-100');
+        window.renderBackNoSuggestions();
     }, 10);
 };
 
@@ -529,7 +579,7 @@ window.resetMemberForm = (force = true) => {
         const jCb = window.$('m-jokguAssocMember');
         if (jCb) { jCb.checked = false; jCb.disabled = false; }
 
-        ['m-score-container', 'm-bonus-container', 'm-current-mileage-display', 'm-bonus-mileage-display'].forEach(id => {
+        ['m-score-container', 'm-bonus-container', 'm-current-mileage-display', 'm-bonus-mileage-display', 'm-backno-suggest-wrap'].forEach(id => {
             const el = window.$(id);
             if(el) el.classList.add('hidden');
         });
@@ -588,6 +638,7 @@ window.editMember = id => {
     setTimeout(() => {
         c.classList.add('opacity-100');
         window.$('member-form-card').classList.add('scale-100');
+        window.renderBackNoSuggestions();
     }, 10);
     
     const cy = window.getTodayString().substring(0,4);
