@@ -227,6 +227,116 @@ window.updateDashboardUpcomingEvents = () => {
     if(window.lucide) window.lucide.createIcons();
 };
 
+window.renderDashboardMyFeeStatus = (curUser, curUid, td) => {
+    const wrap = window.$('dashboard-my-fee-wrap');
+    const badge = window.$('dashboard-my-fee-badge');
+    const detail = window.$('dashboard-my-fee-detail');
+    if (!wrap || !badge || !detail) return;
+
+    const mRole = curUser?.role || '';
+    if (!curUid || curUid === 'master' || ['파트너', '준회원', '초청선수'].includes(mRole)) {
+        wrap.classList.add('hidden');
+        return;
+    }
+
+    wrap.classList.remove('hidden');
+    const setBadge = (text, tone, desc) => {
+        const tones = {
+            emerald: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30',
+            rose: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30',
+            amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30',
+            zinc: 'bg-slate-200 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-300/60 dark:border-white/10'
+        };
+        badge.className = `px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${tones[tone] || tones.zinc}`;
+        badge.innerText = text;
+        detail.innerText = desc;
+    };
+
+    if (mRole === '총무') {
+        setBadge('면제', 'zinc', '총무 회비 면제');
+        return;
+    }
+
+    const curYear = parseInt(String(td).slice(0, 4), 10);
+    const curMonth = parseInt(String(td).slice(5, 7), 10);
+    const mName = curUser?.name || '';
+    const joinDate = curUser?.joinDate || '';
+    const joinYear = joinDate ? parseInt(joinDate.slice(0, 4), 10) : 0;
+    const joinMonth = joinDate ? parseInt(joinDate.slice(5, 7), 10) : 1;
+
+    let annualFlag = null;
+    const monthStatus = {};
+
+    (finances || []).forEach(f => {
+        if (f.category !== 'income' || f.member !== mName) return;
+        const tYear = f.targetYear ? parseInt(f.targetYear, 10) : (f.date ? parseInt(String(f.date).slice(0, 4), 10) : 0);
+        if (tYear !== curYear) return;
+
+        const sub = String(f.subType || '');
+        if (sub.includes('총무년회비면제') || sub.includes('년회비+면제')) {
+            annualFlag = 'E';
+            return;
+        }
+        if (sub.includes('년회비')) {
+            if (annualFlag !== 'E') annualFlag = 'A';
+            return;
+        }
+        if (!sub.includes('월회비') && !sub.includes('면제')) return;
+
+        const statusChar = sub.includes('면제') ? 'E' : 'P';
+        let targetMonths = [];
+        if (Array.isArray(f.months) && f.months.length > 0) {
+            targetMonths = f.months.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 12);
+        } else if (f.month) {
+            const pm = parseInt(f.month, 10);
+            if (pm >= 1 && pm <= 12) targetMonths = [pm];
+        } else if (f.description) {
+            const matches = String(f.description).match(/(\d{1,2})월/g);
+            if (matches) targetMonths = matches.map(s => parseInt(s, 10)).filter(x => x >= 1 && x <= 12);
+        }
+        if (targetMonths.length === 0 && f.date) {
+            const dm = parseInt(String(f.date).slice(5, 7), 10);
+            if (dm >= 1 && dm <= 12) targetMonths = [dm];
+        }
+        targetMonths.forEach(mm => {
+            if (monthStatus[mm] !== 'E') monthStatus[mm] = statusChar;
+        });
+    });
+
+    const pastUnpaid = (typeof window._calcPastUnpaid === 'function') ? window._calcPastUnpaid(mName, joinDate) : 0;
+
+    if (annualFlag === 'E') {
+        if (pastUnpaid > 0) setBadge('미납', 'amber', `올해 면제 · 전년 ${pastUnpaid.toLocaleString()}원`);
+        else setBadge('면제', 'zinc', `${curYear}년 회비 면제`);
+        return;
+    }
+    if (annualFlag === 'A') {
+        if (pastUnpaid > 0) setBadge('전년 미납', 'amber', `년회비 완납 · 전년 ${pastUnpaid.toLocaleString()}원`);
+        else setBadge('완납', 'emerald', `${curYear}년 년회비 완납`);
+        return;
+    }
+
+    const unpaidMonths = [];
+    for (let m = 1; m <= curMonth; m++) {
+        if (joinYear > curYear || (joinYear === curYear && m < joinMonth)) continue;
+        if (monthStatus[m] !== 'P' && monthStatus[m] !== 'E') unpaidMonths.push(m);
+    }
+
+    const curUnpaidAmt = unpaidMonths.length * 20000;
+    const totalUnpaidAmt = curUnpaidAmt + pastUnpaid;
+
+    if (unpaidMonths.length === 0 && pastUnpaid === 0) {
+        setBadge('완납', 'emerald', `${curYear}년 ${curMonth}월까지 납부 완료`);
+    } else if (unpaidMonths.length > 0 && pastUnpaid === 0) {
+        const label = unpaidMonths.length <= 3 ? unpaidMonths.map(m => `${m}월`).join(', ') : `${unpaidMonths.length}개월`;
+        setBadge('미납', 'rose', `${label} (${curUnpaidAmt.toLocaleString()}원)`);
+    } else if (unpaidMonths.length === 0 && pastUnpaid > 0) {
+        setBadge('전년 미납', 'amber', `${curMonth}월까지 완납 · 전년 ${pastUnpaid.toLocaleString()}원`);
+    } else {
+        setBadge('미납', 'rose', `${unpaidMonths.length}개월+전년 (${totalUnpaidAmt.toLocaleString()}원)`);
+    }
+};
+
 window.updateDashboard = () => {
     window.updateDashboardCapacity();
     window.updateDashboardMileageInfo();
@@ -283,6 +393,7 @@ window.updateDashboard = () => {
     const curUser = (members || []).find(m => m.id === curUid) || { name: sessionStorage.getItem('sonamu_user_name') || '회원', role: curRole };
     if (window.$('dashboard-user-name')) window.$('dashboard-user-name').innerText = curUser.name || '회원';
     if (window.$('dashboard-user-role')) window.$('dashboard-user-role').innerText = curUser.role || curRole;
+    if (window.renderDashboardMyFeeStatus) window.renderDashboardMyFeeStatus(curUser, curUid, td);
 
     if (vTeam) {
         const nextDateStr = vTeam.dDate || vTeam.date || '';
