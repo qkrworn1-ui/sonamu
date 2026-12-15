@@ -380,6 +380,17 @@ window.emptyTrash = async c => {
     }); 
 };
 
+const PRESET_INCOME_ACCOUNTS = ['월회비', '년회비', '송년회비', '야유회비', '유니폼비용', '찬조금(회원)', '특별찬조(비회원)', '대회참가비', '행사참가비', '면제', '식대(개별납부)', '은행이자및캐쉬백', '상금/대체입금'];
+const PRESET_EXPENSE_ACCOUNTS = ['식대', '생수및간식', '용품', '유니폼비용', '대회참가비', '대한족구협회비', '구리시족구협회비', '찬조금', '경조사비', '행사준비비'];
+
+function isCustomFinanceAccount(category, typeStr) {
+    const val = String(typeStr || '').trim();
+    if (!val) return false;
+    if (val.startsWith('대회참가비(') || val.startsWith('야유회비(') || val.startsWith('유니폼비용(') || val.startsWith('[특별청구]')) return false;
+    const list = category === 'income' ? PRESET_INCOME_ACCOUNTS : PRESET_EXPENSE_ACCOUNTS;
+    return !list.includes(val);
+}
+
 window.renderTransactionLists = () => {
     // [수정] 통장 잔고 및 장부 목록에서 파트너 필터링(isNP)을 제거하여 클럽의 모든 입출금 내역을 투명하게 공개함.
     const ti=(transactions||[]).filter(t=>t.category==='income').reduce((s,t)=>s+(Number(t.amount)||0),0), te=(transactions||[]).filter(t=>t.category==='expense').reduce((s,t)=>s+(Number(t.amount)||0),0), bb=ti-te;
@@ -464,8 +475,34 @@ window.renderTransactionLists = () => {
                     monthInfo = ` <span class="text-[9px] bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-300 px-1 py-0.5 rounded font-black">[${targetY}년도]</span>`;
                 }
 
+                const isCustom = isCustomFinanceAccount(c, t.type);
                 const receiptBtn = t.receiptUrl ? `<button onclick="window.viewReceipt('${t.receiptUrl}')" class="text-indigo-500 hover:text-indigo-700 active:scale-95 transition-all p-1" title="영수증 보기"><i data-lucide="image" class="w-4 h-4"></i></button>` : '';
                 if (isMobile) {
+                    if (isCustom) {
+                        const cleanName = String(t.name || '').trim();
+                        const hasRealMember = !isE && cleanName && cleanName !== '비회원' && cleanName !== '시스템';
+                        const mainTitle = hasRealMember ? `${cleanName} · ${t.type || '-'}` : (t.type || cleanName || '-');
+                        const subNote = (t.note && String(t.note).trim() && String(t.note).trim() !== String(t.type || '').trim()) ? String(t.note).trim() : '';
+                        return `<tr class="bg-white border-b">
+                            <td class="px-3.5 py-3 flex flex-col gap-1.5">
+                                <div class="flex justify-between items-center gap-2">
+                                    <div class="min-w-0">
+                                        <div class="text-[10px] font-bold text-slate-400">${t.date||'-'}</div>
+                                        <div class="font-black text-[13px] ${isE?'text-rose-600':'text-slate-800'} flex items-center gap-1 truncate">${window.escapeHtml(mainTitle)} ${receiptBtn}</div>
+                                        ${subNote ? `<div class="text-[10px] font-bold text-slate-500 truncate mt-0.5">${window.escapeHtml(subNote)}</div>` : ''}
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="font-black text-sm text-${cl}-600">${(Number(t.amount)||0).toLocaleString()}원</div>
+                                        <div class="text-[10px] font-bold text-slate-400">잔액 ${(balanceMap[t.id]||0).toLocaleString()}원</div>
+                                    </div>
+                                </div>
+                                ${(isE?window.isExpenseAdmin():window.isFinanceAdmin()) ? `<div class="flex justify-end gap-1.5 pt-0.5">
+                                    <button onclick="window.editTransaction('${t.id}')" class="bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-lg text-[10px] font-black btn-touch border border-indigo-100">수정</button>
+                                    <button onclick="window.deleteTransaction('${t.id}')" class="bg-slate-100 text-slate-500 px-2.5 py-1 rounded-lg text-[10px] font-black btn-touch border border-slate-200">삭제</button>
+                                </div>` : ''}
+                            </td>
+                        </tr>`;
+                    }
                     return `<tr class="bg-white border-b">
                         <td class="p-4 flex flex-col gap-2">
                             <div class="flex justify-between items-start">
@@ -491,6 +528,13 @@ window.renderTransactionLists = () => {
                 if (c==='income' && t.note) dt += ` <div class="text-[10px] text-slate-400 mt-0.5">${window.escapeHtml(t.note)}</div>`;
                 const hasAudit = Array.isArray(t.editHistory) && t.editHistory.length > 0;
                 const auditBtn = hasAudit ? `<button onclick="window.showTxAuditHistory('${t.id}')" class="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded text-[10px] font-black border border-amber-200 hover:bg-amber-100" title="회계 수정 이력 보기">이력 ${t.editHistory.length}</button>` : '';
+                if (isCustom) {
+                    const cleanName = String(t.name || '').trim();
+                    const hasRealMember = !isE && cleanName && cleanName !== '비회원' && cleanName !== '시스템';
+                    const col2Text = isE ? (t.type || '-') : (hasRealMember ? cleanName : (t.type || '-'));
+                    const col3Text = isE ? (t.note || '-') : (hasRealMember ? `${t.type || '-'}${t.note ? ` (${t.note})` : ''}` : (t.note || '-'));
+                    return `<tr class="bg-white border-b"><td class="p-3 text-center text-xs text-slate-500">${String(t.date||'-')}</td><td class="p-3 text-center font-black ${isE?'text-red-600':''} flex items-center justify-center gap-1.5">${window.escapeHtml(col2Text)} ${receiptBtn} ${auditBtn}</td><td class="p-3 text-center text-xs text-slate-600">${window.escapeHtml(col3Text)}</td><td class="p-3 text-right whitespace-nowrap"><div class="font-black text-${cl}-600">${(Number(t.amount)||0).toLocaleString()}원</div><div class="text-[11px] font-bold text-slate-500 mt-0.5 tracking-tighter">잔액 ${(balanceMap[t.id]||0).toLocaleString()}원</div>${(isE?window.isExpenseAdmin():window.isFinanceAdmin())?`<div class="mt-1 flex justify-end gap-1"><button onclick="window.editTransaction('${t.id}')" class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-[10px] btn-touch border border-indigo-100">수정</button><button onclick="window.deleteTransaction('${t.id}')" class="bg-slate-100 text-slate-500 px-2 py-1 rounded text-[10px] btn-touch border border-slate-200">삭제</button></div>`:''}</td></tr>`;
+                }
                 return `<tr class="bg-white border-b"><td class="p-3 text-center text-xs text-slate-500">${String(t.date||'-')}</td><td class="p-3 text-center font-black ${isE?'text-red-600':''} flex items-center justify-center gap-1.5">${isE?window.escapeHtml(t.type||'-'):window.escapeHtml(t.name||'-')} ${receiptBtn} ${auditBtn}</td><td class="p-3 text-center text-xs text-slate-600">${isE?window.escapeHtml(t.note||'-'):dt}</td><td class="p-3 text-right whitespace-nowrap"><div class="font-black text-${cl}-600">${(Number(t.amount)||0).toLocaleString()}원</div><div class="text-[11px] font-bold text-slate-500 mt-0.5 tracking-tighter">잔액 ${(balanceMap[t.id]||0).toLocaleString()}원</div>${(isE?window.isExpenseAdmin():window.isFinanceAdmin())?`<div class="mt-1 flex justify-end gap-1"><button onclick="window.editTransaction('${t.id}')" class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-[10px] btn-touch border border-indigo-100">수정</button><button onclick="window.deleteTransaction('${t.id}')" class="bg-slate-100 text-slate-500 px-2 py-1 rounded text-[10px] btn-touch border border-slate-200">삭제</button></div>`:''}</td></tr>`;
             }).join(''):`<tr><td colspan="4" class="p-10 text-center text-slate-700 font-black">내역 없음</td></tr>`);
         }
