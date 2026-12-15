@@ -462,9 +462,11 @@ window.updateDashboard = () => {
                 headerPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>✅ 운동 참석 투표 완료 (+4PT)</span>';
             }
         } else if (['늦참', 'late', '지각'].includes(userVote)) {
+            const myLateTime = window.getTeamLateTime ? window.getTeamLateTime(vTeam, curUid, nextDateStr) : '';
+            const lateSuffix = myLateTime ? ` (${myLateTime} 도착)` : '';
             if (headerPill) {
                 headerPill.className = "inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 text-amber-800 dark:text-amber-300 text-xs font-black shadow-sm self-start sm:self-auto cursor-pointer select-none";
-                headerPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>⏱ 운동 늦참 투표 완료 (+4PT)</span>';
+                headerPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>⏱ 운동 늦참 투표 완료${lateSuffix} (+4PT)</span>`;
             }
         } else { // absent
             if (headerPill) {
@@ -479,9 +481,10 @@ window.updateDashboard = () => {
             if (curUid === 'master') {
                 qVoteBox.innerHTML = '';
             } else {
+                const myLateTimeQ = window.getTeamLateTime ? window.getTeamLateTime(vTeam, curUid, nextDateStr) : '';
                 const choices = [
                     { key: 'attend', label: '참석', matches: ['attend', '참석'] },
-                    { key: 'late', label: '늦참', matches: ['late', '늦참', '지각'] },
+                    { key: 'late', label: myLateTimeQ ? `늦참 (${myLateTimeQ})` : '늦참', matches: ['late', '늦참', '지각'] },
                     { key: 'absent', label: '불참', matches: ['absent', '불참'] },
                     { key: 'pending', label: '미정', matches: ['pending', '미정'] }
                 ];
@@ -961,8 +964,14 @@ window.renderVoteTeam = () => {
             posBadge = `<span class="text-[9px] border px-1 ml-1 rounded font-black ${cls}">${emoji}${pos}</span>`;
         }
         
+        const lateTimeVal = (v === 'late' && window.getTeamLateTime) ? window.getTeamLateTime(e, m.id, targetDate) : '';
+        const lateTimeBadge = (v === 'late' && lateTimeVal)
+            ? (m.id === uid
+                ? `<button type="button" onclick="event.stopPropagation(); window.castVoteTeam('late', '${e.id}', '${targetDate}')" title="도착시간 변경" class="text-[10px] bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700/60 px-1.5 py-0.5 rounded-md ml-1 font-black hover:bg-indigo-200 dark:hover:bg-indigo-800/70 transition-colors">🕐 ${window.escapeHtml(lateTimeVal)} 도착</button>`
+                : `<span class="text-[10px] bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700/60 px-1.5 py-0.5 rounded-md ml-1 font-black">🕐 ${window.escapeHtml(lateTimeVal)} 도착</span>`)
+            : '';
         const avatarHtml = (!isGuest && window.getMemberAvatarHtml) ? `<span class="mr-1.5 inline-flex shrink-0">${window.getMemberAvatarHtml(m, 'w-7 h-7')}</span>` : '';
-        const str = `<div class="flex justify-between items-center w-full text-black dark:text-slate-100 py-0.5"><span class="font-black flex items-center flex-wrap">${guestBadge}${avatarHtml}<span class="text-black dark:text-slate-100 font-black">${window.escapeHtml(dispName)}</span>${gText}${m.role === '파트너' ? '<span class="text-[9px] text-slate-800 dark:text-slate-400 border border-slate-400 dark:border-slate-700 px-1 ml-1 rounded font-black">파트너</span>' : ''}${posBadge}${proxyBadge}</span><span class="flex items-center shrink-0">${countSel}${sel}${delBtn}</span></div>`;
+        const str = `<div class="flex justify-between items-center w-full text-black dark:text-slate-100 py-0.5"><span class="font-black flex items-center flex-wrap">${guestBadge}${avatarHtml}<span class="text-black dark:text-slate-100 font-black">${window.escapeHtml(dispName)}</span>${gText}${m.role === '파트너' ? '<span class="text-[9px] text-slate-800 dark:text-slate-400 border border-slate-400 dark:border-slate-700 px-1 ml-1 rounded font-black">파트너</span>' : ''}${lateTimeBadge}${posBadge}${proxyBadge}</span><span class="flex items-center shrink-0">${countSel}${sel}${delBtn}</span></div>`;
         
         if (v === 'attend') {
             const pos = m.position ? m.position.trim() : '';
@@ -1003,7 +1012,8 @@ window.renderVoteTeam = () => {
         const clockIcon = `<svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2.5"></circle><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6l4 2"></path></svg>`;
         
         const btnAttend = `<button onclick="window.castVoteTeam('attend', '${e.id}', '${e.dDate}')" class="${btnBase} ${myV==='attend' ? 'bg-blue-600 border-blue-600 text-white shadow-[0_4px_15px_rgba(37,99,235,0.4)] transform scale-[1.02]' : 'bg-white dark:bg-slate-800 border-blue-200 dark:border-blue-800/60 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700/60'}">${myV==='attend' ? checkIcon : '<div class="w-5 h-5 rounded-full border-[2.5px] border-blue-300 dark:border-blue-500/50 shrink-0"></div>'}<span>참석</span></button>`;
-        const btnLate = `<button onclick="window.castVoteTeam('late', '${e.id}', '${e.dDate}')" class="${btnBase} ${myV==='late' ? 'bg-indigo-600 border-indigo-600 text-white shadow-[0_4px_15px_rgba(79,70,229,0.4)] transform scale-[1.02]' : 'bg-white dark:bg-slate-800 border-indigo-200 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700/60'}">${myV==='late' ? clockIcon : '<div class="w-5 h-5 rounded-full border-[2.5px] border-indigo-300 dark:border-indigo-500/50 shrink-0"></div>'}<span>늦참</span></button>`;
+        const myLateDisp = (myV === 'late' && window.getTeamLateTime) ? window.getTeamLateTime(e, uid, targetDate) : '';
+        const btnLate = `<button onclick="window.castVoteTeam('late', '${e.id}', '${e.dDate}')" class="${btnBase} ${myV==='late' ? 'bg-indigo-600 border-indigo-600 text-white shadow-[0_4px_15px_rgba(79,70,229,0.4)] transform scale-[1.02]' : 'bg-white dark:bg-slate-800 border-indigo-200 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700/60'}">${myV==='late' ? clockIcon : '<div class="w-5 h-5 rounded-full border-[2.5px] border-indigo-300 dark:border-indigo-500/50 shrink-0"></div>'}<span>${myLateDisp ? `늦참 (${window.escapeHtml(myLateDisp)})` : '늦참'}</span></button>`;
         const btnAbsent = `<button onclick="window.castVoteTeam('absent', '${e.id}', '${e.dDate}')" class="${btnBase} ${myV==='absent' ? 'bg-red-500 border-red-500 text-white shadow-[0_4px_15px_rgba(239,68,68,0.4)] transform scale-[1.02]' : 'bg-white dark:bg-slate-800 border-red-200 dark:border-red-800/60 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700/60'}">${myV==='absent' ? crossIcon : '<div class="w-5 h-5 rounded-full border-[2.5px] border-red-300 dark:border-red-500/50 shrink-0"></div>'}<span>불참</span></button>`;
         const btnPending = `<button onclick="window.castVoteTeam('pending', '${e.id}', '${e.dDate}')" class="${btnBase} ${myV==='pending' ? 'bg-amber-500 border-amber-500 text-white shadow-[0_4px_15px_rgba(245,158,11,0.4)] transform scale-[1.02]' : 'bg-white dark:bg-slate-800 border-amber-200 dark:border-amber-800/60 text-amber-500 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-slate-700/60'}">${myV==='pending' ? qIcon : '<div class="w-5 h-5 rounded-full border-[2.5px] border-amber-300 dark:border-amber-500/50 shrink-0"></div>'}<span>미정</span></button>`;
         
@@ -1041,7 +1051,11 @@ window.shareKakaoVoteTeam = async () => {
         }
         
         if(v === 'attend') { att.push(dispName); attCount += gCnt; }
-        else if(v === 'late') { lat.push(dispName); latCount += gCnt; }
+        else if(v === 'late') {
+            const lt = window.getTeamLateTime ? window.getTeamLateTime(e, m.id, targetDate) : '';
+            lat.push(lt ? `${dispName}(${lt} 도착)` : dispName);
+            latCount += gCnt;
+        }
         else if(v === 'absent') abs.push(dispName);
         else if(v === 'pending' || !v) pen.push(dispName);
     });
@@ -1303,12 +1317,13 @@ window.saveVoteTeamEdit = async () => {
 };
 
 // [공통 헬퍼] 운동 일정 투표 변이 적용 (반복 일정 롤오버, 과거 투표 아카이빙/복원, 종료 스냅샷 부모 동기화)
-window._applyTeamEventVoteMutation = (evts, { targetId, uid, choice, vDate, isProxy = false, proxyName = '관리자' }) => {
+window._applyTeamEventVoteMutation = (evts, { targetId, uid, choice, vDate, lateTime = null, isProxy = false, proxyName = '관리자' }) => {
     const targetE = (evts || []).find(x => x.id === targetId);
     if (!targetE) return null;
 
     if (!targetE.votes) targetE.votes = {};
     if (!targetE.vDate) targetE.vDate = {};
+    if (!targetE.lateTimes) targetE.lateTimes = {};
     if (isProxy && !targetE.proxyVotes) targetE.proxyVotes = {};
 
     const td = window.getTodayString();
@@ -1322,14 +1337,20 @@ window._applyTeamEventVoteMutation = (evts, { targetId, uid, choice, vDate, isPr
     if ((targetE.repeatMode && targetE.repeatMode !== 'none' && targetE.date && targetE.date < td && nxtDate && nxtDate >= td) || hasStaleVotes) {
         if (!targetE.pastVotes) targetE.pastVotes = {};
         if (!targetE.pastVDates) targetE.pastVDates = {};
+        if (!targetE.pastLateTimes) targetE.pastLateTimes = {};
         const oldVotesByDate = {};
         const oldVDatesByDate = {};
+        const oldLateTimesByDate = {};
         Object.keys(targetE.votes).forEach(k => {
             const itemVDate = (targetE.vDate && targetE.vDate[k]) ? targetE.vDate[k] : targetE.date;
             if (itemVDate !== nxtDate) {
-                if (!oldVotesByDate[itemVDate]) { oldVotesByDate[itemVDate] = {}; oldVDatesByDate[itemVDate] = {}; }
+                if (!oldVotesByDate[itemVDate]) { oldVotesByDate[itemVDate] = {}; oldVDatesByDate[itemVDate] = {}; oldLateTimesByDate[itemVDate] = {}; }
                 oldVotesByDate[itemVDate][k] = targetE.votes[k];
                 oldVDatesByDate[itemVDate][k] = itemVDate;
+                if (targetE.lateTimes && targetE.lateTimes[k]) {
+                    oldLateTimesByDate[itemVDate][k] = targetE.lateTimes[k];
+                    delete targetE.lateTimes[k];
+                }
                 delete targetE.votes[k];
                 if (targetE.vDate) delete targetE.vDate[k];
             }
@@ -1337,28 +1358,41 @@ window._applyTeamEventVoteMutation = (evts, { targetId, uid, choice, vDate, isPr
         Object.keys(oldVotesByDate).forEach(dKey => {
             targetE.pastVotes[dKey] = { ...(targetE.pastVotes[dKey] || {}), ...oldVotesByDate[dKey] };
             targetE.pastVDates[dKey] = { ...(targetE.pastVDates[dKey] || {}), ...oldVDatesByDate[dKey] };
+            if (Object.keys(oldLateTimesByDate[dKey] || {}).length > 0) {
+                targetE.pastLateTimes[dKey] = { ...(targetE.pastLateTimes[dKey] || {}), ...oldLateTimesByDate[dKey] };
+            }
         });
         if (targetE.pastVotes[nxtDate]) {
             Object.assign(targetE.votes, targetE.pastVotes[nxtDate]);
             if (targetE.pastVDates && targetE.pastVDates[nxtDate]) Object.assign(targetE.vDate, targetE.pastVDates[nxtDate]);
+            if (targetE.pastLateTimes && targetE.pastLateTimes[nxtDate]) Object.assign(targetE.lateTimes, targetE.pastLateTimes[nxtDate]);
             delete targetE.pastVotes[nxtDate];
             if (targetE.pastVDates) delete targetE.pastVDates[nxtDate];
+            if (targetE.pastLateTimes) delete targetE.pastLateTimes[nxtDate];
         }
         targetE.date = nxtDate;
     } else if (!targetE.isFinished && (targetE.date >= td || targetE.date === td)) {
         if (targetE.pastVotes && targetE.pastVotes[targetE.date]) {
             Object.assign(targetE.votes, targetE.pastVotes[targetE.date]);
             if (targetE.pastVDates && targetE.pastVDates[targetE.date]) Object.assign(targetE.vDate, targetE.pastVDates[targetE.date]);
+            if (targetE.pastLateTimes && targetE.pastLateTimes[targetE.date]) Object.assign(targetE.lateTimes, targetE.pastLateTimes[targetE.date]);
         }
     }
 
     if (isProxy && !choice) {
         delete targetE.votes[uid];
         delete targetE.vDate[uid];
+        if (targetE.lateTimes) delete targetE.lateTimes[uid];
         if (targetE.proxyVotes) delete targetE.proxyVotes[uid];
     } else {
         targetE.votes[uid] = choice;
         targetE.vDate[uid] = nxtDate;
+        if (choice === 'late') {
+            if (lateTime) targetE.lateTimes[uid] = lateTime;
+            else if (lateTime === '') delete targetE.lateTimes[uid];
+        } else if (targetE.lateTimes) {
+            delete targetE.lateTimes[uid];
+        }
         if (isProxy) {
             if (choice === 'pending') delete targetE.proxyVotes[uid];
             else targetE.proxyVotes[uid] = proxyName;
@@ -1468,10 +1502,10 @@ window._refreshTeamVoteUIs = () => {
 
 window._voteTxQueue = Promise.resolve();
 
-window._executeTeamVote = ({ targetId, uid, choice, vDate, isProxy, proxyName, toastMsg, errorMsg }) => {
+window._executeTeamVote = ({ targetId, uid, choice, vDate, lateTime = null, isProxy, proxyName, toastMsg, errorMsg }) => {
     // 1. 낙관적 UI 즉시 반영 (클릭 즉시 화면 갱신, 실패 시 백업으로 롤백)
     const prevEventsSnapshot = JSON.parse(JSON.stringify(teamEvents || []));
-    const optimisticTarget = window._applyTeamEventVoteMutation(teamEvents, { targetId, uid, choice, vDate, isProxy, proxyName });
+    const optimisticTarget = window._applyTeamEventVoteMutation(teamEvents, { targetId, uid, choice, vDate, lateTime, isProxy, proxyName });
     if (optimisticTarget) {
         window.teamEvents = teamEvents;
         window.showToast(toastMsg);
@@ -1489,7 +1523,7 @@ window._executeTeamVote = ({ targetId, uid, choice, vDate, isProxy, proxyName, t
 
                 const sD = docS.data();
                 const evts = sD.teamEvents || [];
-                const targetE = window._applyTeamEventVoteMutation(evts, { targetId, uid, choice, vDate, isProxy, proxyName });
+                const targetE = window._applyTeamEventVoteMutation(evts, { targetId, uid, choice, vDate, lateTime, isProxy, proxyName });
                 if (targetE) {
                     const nowIso = new Date().toISOString();
                     tx.update(docSports, { teamEvents: evts, updatedAt: nowIso });
@@ -1522,7 +1556,123 @@ window._executeTeamVote = ({ targetId, uid, choice, vDate, isProxy, proxyName, t
     return runTask;
 };
 
-window.castVoteTeam = async (t, eid, vDate) => { 
+window.getTeamLateTime = (e, uid, targetDate) => {
+    if (!e || !uid) return '';
+    if (targetDate && e.pastLateTimes && e.pastLateTimes[targetDate] && e.pastLateTimes[targetDate][uid]) {
+        return e.pastLateTimes[targetDate][uid];
+    }
+    if (e.lateTimes && e.lateTimes[uid]) {
+        const vd = (e.vDate && e.vDate[uid]) ? e.vDate[uid] : (e.date || targetDate);
+        if (!targetDate || vd === targetDate) return e.lateTimes[uid];
+    }
+    return '';
+};
+
+window._lateArrivalModalCtx = null;
+
+window._parseStartTimeToMinutes = (timeStr) => {
+    if (!timeStr) return null;
+    const s = String(timeStr);
+    const hm = s.match(/(\d{1,2})\s*:\s*(\d{2})/);
+    if (hm) {
+        let h = parseInt(hm[1], 10);
+        const m = parseInt(hm[2], 10);
+        if (s.includes('오후') && h < 12) h += 12;
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 60 + m;
+    }
+    const ko = s.match(/(오전|오후)?\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);
+    if (ko) {
+        let h = parseInt(ko[2], 10);
+        const m = ko[3] ? parseInt(ko[3], 10) : 0;
+        if (ko[1] === '오후' && h < 12) h += 12;
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 60 + m;
+    }
+    return null;
+};
+
+window._fmtMinutesToHHMM = (totalMins) => {
+    const wrapped = ((totalMins % 1440) + 1440) % 1440;
+    const hh = String(Math.floor(wrapped / 60)).padStart(2, '0');
+    const mm = String(wrapped % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+};
+
+window.openLateArrivalModal = ({ targetId, vDate, currentLateTime = '', subtitle = '', onConfirm }) => {
+    const modal = window.$('late-arrival-modal');
+    const quickBox = window.$('late-arrival-quick-btns');
+    const input = window.$('late-arrival-time-input');
+    const subEl = window.$('late-arrival-subtitle');
+    if (!modal || !quickBox || !input) {
+        if (typeof onConfirm === 'function') onConfirm('');
+        return;
+    }
+
+    const evt = (teamEvents || []).find(x => x.id === targetId);
+    const nxtDate = vDate || (evt ? (evt.dDate || window.getNextRecurringDate(evt) || evt.date) : '');
+    const curTimeStr = evt ? ((evt.timeOverride && nxtDate && evt.timeOverride[nxtDate]) ? evt.timeOverride[nxtDate] : (evt.time || '')) : '';
+    const startMins = window._parseStartTimeToMinutes(curTimeStr);
+
+    const presets = startMins !== null
+        ? [30, 60, 90, 120, 150, 180].map(offset => ({
+            time: window._fmtMinutesToHHMM(startMins + offset),
+            sub: `+${offset >= 60 ? (offset % 60 === 0 ? `${offset / 60}시간` : `${Math.floor(offset / 60)}시간30분`) : `${offset}분`}`
+        }))
+        : ['10:00', '10:30', '11:00', '20:00', '20:30', '21:00'].map(t => ({ time: t, sub: '도착' }));
+
+    const initTime = currentLateTime || presets[0].time;
+    input.value = initTime;
+    if (subEl) subEl.innerText = subtitle || (curTimeStr ? `운동 시작(${curTimeStr}) 이후 도착시간을 선택하세요` : '늦참 시 예상 도착시간을 선택하세요');
+
+    const renderPresets = () => {
+        quickBox.innerHTML = presets.map(p => {
+            const active = input.value === p.time;
+            const cls = active
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                : 'bg-slate-50 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border-slate-200 dark:border-white/10 hover:bg-indigo-50 dark:hover:bg-indigo-950/40';
+            return `<button type="button" onclick="window._selectLateArrivalPreset('${p.time}')" class="py-2.5 px-2 rounded-xl border text-center transition-all active:scale-95 ${cls}">
+                <div class="text-sm font-black">${p.time}</div>
+                <div class="text-[10px] font-bold ${active ? 'text-indigo-100' : 'text-slate-400 dark:text-zinc-400'}">${p.sub}</div>
+            </button>`;
+        }).join('');
+    };
+
+    window._lateArrivalModalCtx = { onConfirm, renderPresets };
+    input.oninput = renderPresets;
+    renderPresets();
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) window.lucide.createIcons();
+};
+
+window._selectLateArrivalPreset = (timeStr) => {
+    const input = window.$('late-arrival-time-input');
+    if (input) input.value = timeStr;
+    if (window._lateArrivalModalCtx && window._lateArrivalModalCtx.renderPresets) {
+        window._lateArrivalModalCtx.renderPresets();
+    }
+};
+
+window.closeLateArrivalModal = () => {
+    const modal = window.$('late-arrival-modal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+    window._lateArrivalModalCtx = null;
+};
+
+window.confirmLateArrivalModal = (isUndecided = false) => {
+    const ctx = window._lateArrivalModalCtx;
+    const input = window.$('late-arrival-time-input');
+    const selectedTime = isUndecided ? '' : ((input && input.value) ? input.value.trim() : '');
+    window.closeLateArrivalModal();
+    if (ctx && typeof ctx.onConfirm === 'function') {
+        ctx.onConfirm(selectedTime);
+    }
+};
+
+window.castVoteTeam = async (t, eid, vDate, lateTime = null) => { 
     const uid = sessionStorage.getItem('sonamu_user_id');
     if(!uid || uid === 'null') {
         return window.showAlert("로그인이 필요한 서비스입니다.\n먼저 로그인 후 투표해주세요.");
@@ -1533,22 +1683,48 @@ window.castVoteTeam = async (t, eid, vDate) => {
     const targetId = eid || (typeof currentVoteTeamId !== 'undefined' ? currentVoteTeamId : null);
     if(!targetId) return;
 
+    if (t === 'late' && lateTime === null) {
+        const evt = (teamEvents || []).find(x => x.id === targetId);
+        const nxtDate = (vDate && vDate !== 'undefined') ? vDate : (evt ? (evt.dDate || window.getNextRecurringDate(evt) || evt.date) : '');
+        const existingLt = window.getTeamLateTime(evt, uid, nxtDate);
+        return window.openLateArrivalModal({
+            targetId,
+            vDate: nxtDate,
+            currentLateTime: existingLt,
+            onConfirm: (pickedTime) => window.castVoteTeam('late', targetId, nxtDate, pickedTime)
+        });
+    }
+
     return window._executeTeamVote({
-        targetId, uid, choice: t, vDate, isProxy: false,
-        toastMsg: "투표 완료",
+        targetId, uid, choice: t, vDate, lateTime, isProxy: false,
+        toastMsg: t === 'late' && lateTime ? `투표 완료 (${lateTime} 도착)` : "투표 완료",
         errorMsg: "투표 처리 중 오류가 발생했습니다. 다시 시도해주세요."
     });
 };
 
-window.castVoteForTeam = async (u, t, eid) => { 
+window.castVoteForTeam = async (u, t, eid, lateTime = null) => { 
     if(!window.isVotingAdmin()) { window.showAlert("권한이 없습니다."); return; }
     const targetId = eid || (typeof currentVoteTeamId !== 'undefined' ? currentVoteTeamId : null);
     if(!targetId) return;
 
+    if (t === 'late' && lateTime === null) {
+        const evt = (teamEvents || []).find(x => x.id === targetId);
+        const nxtDate = evt ? (evt.dDate || window.getNextRecurringDate(evt) || evt.date) : '';
+        const targetMember = (members || []).find(m => m.id === u);
+        const existingLt = window.getTeamLateTime(evt, u, nxtDate);
+        return window.openLateArrivalModal({
+            targetId,
+            vDate: nxtDate,
+            currentLateTime: existingLt,
+            subtitle: `${targetMember ? targetMember.name + ' 회원 ' : ''}예상 도착시간 선택`,
+            onConfirm: (pickedTime) => window.castVoteForTeam(u, 'late', targetId, pickedTime)
+        });
+    }
+
     const proxyName = sessionStorage.getItem('sonamu_user_name') || '관리자';
     return window._executeTeamVote({
-        targetId, uid: u, choice: t, isProxy: true, proxyName,
-        toastMsg: "대리 투표 완료",
+        targetId, uid: u, choice: t, lateTime, isProxy: true, proxyName,
+        toastMsg: t === 'late' && lateTime ? `대리 투표 완료 (${lateTime} 도착)` : "대리 투표 완료",
         errorMsg: "대리 투표 처리 중 오류가 발생했습니다."
     });
 };
@@ -2868,9 +3044,21 @@ window.renderWelcomeModalContent = (user, feeInfo, pendingMatch, pendingSurvey) 
     `;
 };
 
-window.castWelcomeMatchVote = (choiceType, teamId, dateStr) => {
+window.castWelcomeMatchVote = (choiceType, teamId, dateStr, lateTime = null) => {
+    if (choiceType === 'late' && lateTime === null && window.openLateArrivalModal) {
+        const evt = (teamEvents || []).find(x => x.id === teamId);
+        const uid = sessionStorage.getItem('sonamu_user_id');
+        const existingLt = (evt && uid && window.getTeamLateTime) ? window.getTeamLateTime(evt, uid, dateStr) : '';
+        return window.openLateArrivalModal({
+            targetId: teamId,
+            vDate: dateStr,
+            currentLateTime: existingLt,
+            onConfirm: (pickedTime) => window.castWelcomeMatchVote('late', teamId, dateStr, pickedTime)
+        });
+    }
+
     let label = '참석 (+4PT)';
-    if (choiceType === 'late') label = '늦참 (+4PT)';
+    if (choiceType === 'late') label = lateTime ? `늦참 ${lateTime} (+4PT)` : '늦참 (+4PT)';
     else if (choiceType === 'absent') label = '불참';
 
     window.welcomeModalState.matchVoteChoice = label;
@@ -2882,7 +3070,7 @@ window.castWelcomeMatchVote = (choiceType, teamId, dateStr) => {
     // 실제 Firestore 투표 반영 (비동기 백그라운드)
     try {
         if (window.castVoteTeam) {
-            window.castVoteTeam(choiceType, teamId, dateStr).catch(err => console.warn("Vote sync:", err));
+            window.castVoteTeam(choiceType, teamId, dateStr, choiceType === 'late' ? (lateTime ?? '') : null).catch(err => console.warn("Vote sync:", err));
         }
     } catch(e) {
         console.warn("Welcome match vote error:", e);
