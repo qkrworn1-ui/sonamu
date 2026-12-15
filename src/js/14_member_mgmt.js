@@ -693,6 +693,34 @@ window.addOrUpdateMember = async () => {
     } else {
         m.bonuses = [];
     }
+
+    // 등번호 및 로그인 아이디 중복 방지 (현재 수정 중인 본인 제외)
+    const normBackNo = (val) => {
+        const s = String(val || '').trim();
+        if (!s) return '';
+        const n = parseInt(s, 10);
+        return !isNaN(n) ? String(n) : s;
+    };
+    const targetBackNo = normBackNo(m.backNo);
+    if (targetBackNo !== '') {
+        const dupBack = (members || []).find(x => x && x.id !== m.id && x.role !== '초청선수' && normBackNo(x.backNo) === targetBackNo);
+        if (dupBack) {
+            window.isSavingData = false;
+            window.showAlert(`등번호 ${m.backNo}번은 이미 '${dupBack.name}'(${dupBack.role || '회원'}) 회원이 사용 중입니다.\n다른 등번호를 입력해 주세요.`);
+            setTimeout(() => window.$('m-backNo')?.focus(), 50);
+            return;
+        }
+    }
+    const targetLoginId = String(m.loginId || '').trim();
+    if (targetLoginId !== '') {
+        const dupLogin = (members || []).find(x => x && x.id !== m.id && String(x.loginId || '').trim() === targetLoginId);
+        if (dupLogin) {
+            window.isSavingData = false;
+            window.showAlert(`아이디 '${targetLoginId}'는 이미 '${dupLogin.name}'(${dupLogin.role || '회원'}) 회원이 사용 중입니다.`);
+            setTimeout(() => window.$('m-loginId')?.focus(), 50);
+            return;
+        }
+    }
     
     if(m.loginPw) {
         if (!existingMember || m.loginPw !== existingMember.loginPw) {
