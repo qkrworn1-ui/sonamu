@@ -676,6 +676,7 @@ window.addOrUpdateMember = async () => {
     if (!m.jokguAssocMember) m.jokguAssocId = '';
     m.status = window.$('m-status')?.value.trim() || '정상';
     m.birthType = document.querySelector('input[name="m-birthType"]:checked')?.value || 'solar'; // [추가] 생일 구분 저장
+    m.updatedAt = new Date().toISOString();
     if(!m.name) { window.isSavingData = false; return window.showAlert("이름은 필수입니다."); }
     
     if(existingMember) {
