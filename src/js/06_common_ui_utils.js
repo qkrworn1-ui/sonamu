@@ -1153,3 +1153,183 @@ window.getGoogleBadgeHtml = (m) => {
         `<span class="leading-none text-[9px] font-extrabold text-blue-600 dark:text-blue-400">구글</span>` +
     `</span>`;
 };
+
+// --- [스마트폰 전용 년·월·일 간편 선택 모달 & 월 이동] ---
+window._smartDateTarget = null;
+window._smartDateMode = 'date';
+
+window.stepReportMonth = (delta) => {
+    const inp = window.$('report-month');
+    if (!inp) return;
+    const cur = inp.value || (window.getTodayString ? window.getTodayString().substring(0, 7) : new Date().toISOString().substring(0, 7));
+    const [y0, m0] = cur.split('-').map(Number);
+    let y = y0 || new Date().getFullYear();
+    let m = (m0 || 1) + delta;
+    while (m > 12) { m -= 12; y++; }
+    while (m < 1) { m += 12; y--; }
+    inp.value = `${y}-${String(m).padStart(2, '0')}`;
+    if (typeof window.renderReport === 'function') window.renderReport();
+};
+
+function populateSmartDateDays(y, m, selectedDay) {
+    const daySel = window.$('smart-dp-day');
+    if (!daySel) return;
+    const maxDay = new Date(y, m, 0).getDate();
+    const safeDay = Math.min(selectedDay || 1, maxDay);
+    daySel.innerHTML = Array.from({ length: maxDay }, (_, i) => {
+        const d = i + 1;
+        return `<option value="${d}" ${d === safeDay ? 'selected' : ''}>${d}일</option>`;
+    }).join('');
+}
+
+window.updateSmartDatePreview = () => {
+    const y = parseInt(window.$('smart-dp-year')?.value, 10);
+    const m = parseInt(window.$('smart-dp-month')?.value, 10);
+    const d = parseInt(window.$('smart-dp-day')?.value, 10);
+    const preview = window.$('smart-date-preview');
+    if (!preview || !y || !m) return;
+    if (window._smartDateMode === 'month') {
+        preview.textContent = `${y}년 ${String(m).padStart(2, '0')}월`;
+    } else {
+        const dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d || 1).getDay()];
+        preview.textContent = `${y}년 ${String(m).padStart(2, '0')}월 ${String(d || 1).padStart(2, '0')}일 (${dow})`;
+    }
+};
+
+window.onSmartDatePartChange = () => {
+    const y = parseInt(window.$('smart-dp-year')?.value, 10) || new Date().getFullYear();
+    const m = parseInt(window.$('smart-dp-month')?.value, 10) || 1;
+    const d = parseInt(window.$('smart-dp-day')?.value, 10) || 1;
+    if (window._smartDateMode === 'date') populateSmartDateDays(y, m, d);
+    window.updateSmartDatePreview();
+};
+
+window.setSmartDateQuick = (type) => {
+    const now = new Date();
+    let dt = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (type === 'yesterday') dt.setDate(dt.getDate() - 1);
+    else if (type === 'tomorrow') dt.setDate(dt.getDate() + 1);
+    else if (type === 'prevMonth') dt = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    else if (type === 'thisMonth') dt = new Date(now.getFullYear(), now.getMonth(), 1);
+    else if (type === 'sat' || type === 'sun') {
+        const targetDow = type === 'sat' ? 6 : 0;
+        const diff = (targetDow - dt.getDay() + 7) % 7;
+        dt.setDate(dt.getDate() + diff);
+    }
+    const ySel = window.$('smart-dp-year');
+    const mSel = window.$('smart-dp-month');
+    if (ySel) ySel.value = String(dt.getFullYear());
+    if (mSel) mSel.value = String(dt.getMonth() + 1);
+    if (window._smartDateMode === 'date') populateSmartDateDays(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+    window.updateSmartDatePreview();
+};
+
+window.openSmartDatePicker = (inputEl) => {
+    if (!inputEl || inputEl.disabled || inputEl.readOnly) return;
+    const modal = window.$('smart-date-picker-modal');
+    if (!modal) return;
+
+    window._smartDateTarget = inputEl;
+    window._smartDateMode = inputEl.type === 'month' ? 'month' : 'date';
+    const isBirth = inputEl.id === 'm-birth';
+    const nowYear = new Date().getFullYear();
+
+    const titleEl = window.$('smart-date-title');
+    if (titleEl) {
+        titleEl.textContent = isBirth ? '생년월일 선택' : (window._smartDateMode === 'month' ? '결산 월 선택' : '날짜 선택');
+    }
+
+    const minY = isBirth ? 1945 : (inputEl.id === 'm-joinDate' || inputEl.id === 'input-mileage-start-date' ? 2015 : 2020);
+    const maxY = isBirth ? nowYear : nowYear + 3;
+
+    let initStr = String(inputEl.value || '').trim();
+    if (!initStr) {
+        initStr = isBirth ? '1980-01-01' : (window.getTodayString ? window.getTodayString() : new Date().toISOString().slice(0, 10));
+    }
+    const parts = initStr.split('-').map(Number);
+    const initY = Math.min(maxY, Math.max(minY, parts[0] || (isBirth ? 1980 : nowYear)));
+    const initM = Math.min(12, Math.max(1, parts[1] || 1));
+    const initD = Math.min(31, Math.max(1, parts[2] || 1));
+
+    const ySel = window.$('smart-dp-year');
+    const mSel = window.$('smart-dp-month');
+    if (ySel) {
+        const years = [];
+        for (let y = maxY; y >= minY; y--) years.push(`<option value="${y}" ${y === initY ? 'selected' : ''}>${y}년</option>`);
+        ySel.innerHTML = years.join('');
+    }
+    if (mSel) {
+        mSel.innerHTML = Array.from({ length: 12 }, (_, i) => {
+            const m = i + 1;
+            return `<option value="${m}" ${m === initM ? 'selected' : ''}>${m}월</option>`;
+        }).join('');
+    }
+
+    const dayCol = window.$('smart-dp-day-col');
+    const grid = window.$('smart-date-select-grid');
+    if (window._smartDateMode === 'month') {
+        if (dayCol) dayCol.classList.add('hidden');
+        if (grid) { grid.classList.remove('grid-cols-3'); grid.classList.add('grid-cols-2'); }
+    } else {
+        if (dayCol) dayCol.classList.remove('hidden');
+        if (grid) { grid.classList.remove('grid-cols-2'); grid.classList.add('grid-cols-3'); }
+        populateSmartDateDays(initY, initM, initD);
+    }
+
+    const quickBar = window.$('smart-date-quick-bar');
+    if (quickBar) {
+        const chipCls = "px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 border border-slate-200/80 dark:border-white/10 text-[11px] font-black text-slate-700 dark:text-zinc-200 btn-touch";
+        if (window._smartDateMode === 'month') {
+            quickBar.innerHTML = `<button type="button" onclick="window.setSmartDateQuick('thisMonth')" class="${chipCls}">이번 달</button><button type="button" onclick="window.setSmartDateQuick('prevMonth')" class="${chipCls}">지난 달</button>`;
+        } else if (isBirth) {
+            quickBar.innerHTML = `<span class="text-[10px] font-bold text-slate-400 dark:text-zinc-400">년도·월·일을 각각 터치해 빠르게 선택하세요</span>`;
+        } else {
+            quickBar.innerHTML = `<button type="button" onclick="window.setSmartDateQuick('yesterday')" class="${chipCls}">어제</button><button type="button" onclick="window.setSmartDateQuick('today')" class="${chipCls}">오늘</button><button type="button" onclick="window.setSmartDateQuick('tomorrow')" class="${chipCls}">내일</button><button type="button" onclick="window.setSmartDateQuick('sat')" class="${chipCls}">이번 토</button><button type="button" onclick="window.setSmartDateQuick('sun')" class="${chipCls}">이번 일</button>`;
+        }
+    }
+
+    window.updateSmartDatePreview();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.scheduleLucideIcons) window.scheduleLucideIcons();
+};
+
+window.closeSmartDatePicker = () => {
+    const modal = window.$('smart-date-picker-modal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    window._smartDateTarget = null;
+};
+
+window.clearSmartDatePicker = () => {
+    const el = window._smartDateTarget;
+    if (el) {
+        el.value = '';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    window.closeSmartDatePicker();
+};
+
+window.applySmartDatePicker = () => {
+    const el = window._smartDateTarget;
+    if (el) {
+        const y = parseInt(window.$('smart-dp-year')?.value, 10);
+        const m = String(parseInt(window.$('smart-dp-month')?.value, 10) || 1).padStart(2, '0');
+        const d = String(parseInt(window.$('smart-dp-day')?.value, 10) || 1).padStart(2, '0');
+        el.value = window._smartDateMode === 'month' ? `${y}-${m}` : `${y}-${m}-${d}`;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    window.closeSmartDatePicker();
+};
+
+document.addEventListener('click', (ev) => {
+    const target = ev.target;
+    if (!target || target.tagName !== 'INPUT') return;
+    if (target.type !== 'date' && target.type !== 'month') return;
+    const isMobileTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth <= 768;
+    if (!isMobileTouch || target.disabled || target.readOnly) return;
+    ev.preventDefault();
+    target.blur();
+    window.openSmartDatePicker(target);
+});
