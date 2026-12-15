@@ -1354,7 +1354,7 @@ window.renderReport = () => {
                         ${avatarHtml}
                         <div class="min-w-0">
                             <div class="text-xs sm:text-sm font-black text-slate-900 truncate">${window.escapeHtml(r.member.name || '')}</div>
-                            <div class="text-[10px] font-bold text-slate-400 truncate">${window.escapeHtml(r.member.role || '')}</div>
+                            ${(r.member.role && r.member.role !== '일반회원') ? `<div class="text-[10px] font-bold text-slate-400 truncate">${window.escapeHtml(r.member.role)}</div>` : ''}
                         </div>
                     </div>
                     <div class="text-right sm:text-center shrink-0">

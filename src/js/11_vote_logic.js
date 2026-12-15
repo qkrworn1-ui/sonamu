@@ -90,7 +90,7 @@ window.renderActivities = () => {
                 <div class="flex flex-col">
                     <span class="member-name text-sm font-black text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors uppercase tracking-tight">${window.escapeHtml(m.name)}</span>
                     <div class="flex items-center gap-1.5 mt-0.5">
-                        <span class="text-[10px] font-black text-slate-700 dark:text-slate-400 uppercase tracking-widest">${m.role}</span>
+                        ${(m.role && m.role !== '일반회원') ? `<span class="text-[10px] font-black text-slate-700 dark:text-slate-400 uppercase tracking-widest">${window.escapeHtml(m.role)}</span>` : ''}
                         ${m.lastLogin ? `<span class="text-[9px] font-bold text-indigo-500 bg-indigo-50 px-1.5 py-0.5 rounded-md border border-indigo-100/50" title="최근 접속일">🕒 ${m.lastLogin.substring(5)}</span>` : `<span class="text-[9px] font-bold text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded-md border border-slate-200" title="최근 접속일">🕒 기록없음</span>`}
                     </div>
                 </div>
@@ -147,7 +147,8 @@ window.showMemberMileageDetail = (mId) => {
     const lastLoginText = m.lastLogin ? ` | 최근 접속: ${m.lastLogin}` : ` | 최근 접속: 기록 없음`;
     const excludeLuck = window.excludeLuckyMileage !== false;
     const luckNotice = excludeLuck ? ` (행운제외)` : ``;
-    window.setText('mileage-detail-subtitle', `${m.role} | 마일리지 상세 내역${lastLoginText}${luckNotice}`);
+    const rolePrefix = (m.role && m.role !== '일반회원') ? `${m.role} | ` : '';
+    window.setText('mileage-detail-subtitle', `${rolePrefix}마일리지 상세 내역${lastLoginText}${luckNotice}`);
     
     const globalStart = mileageStartDate || "";
     let html = '';
@@ -461,7 +462,7 @@ window.renderPaymentStatus = () => {
                     ${statusIcon}
                     <div>
                         <div class="font-black text-sm text-black font-black">${window.escapeHtml(d.name)}</div>
-                        <div class="text-[11px] font-black text-white px-1.5 py-0.5 rounded mt-0.5 inline-block" style="background:${roleColor}">${window.escapeHtml(d.role)}</div>
+                        ${window.getMemberRoleBadgeHtml ? window.getMemberRoleBadgeHtml(d.role, 'text-[11px] font-black text-white px-1.5 py-0.5 rounded mt-0.5 inline-block') : ''}
                     </div>
                 </div>
                 <div class="flex flex-col items-end gap-1.5 min-w-[80px]">

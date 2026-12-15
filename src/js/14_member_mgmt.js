@@ -372,7 +372,7 @@ window.renderMemberList = () => {
                     <input type="checkbox" class="trash-member-cb w-4 h-4 accent-red-600 rounded cursor-pointer" value="${m.id}" onchange="window.updateTrashMemberSelectState()">
                 </td>
                 <td class="p-1.5 sm:p-3 font-black text-slate-800 dark:text-slate-100 text-left text-[11px] sm:text-sm">
-                    <div class="flex items-center gap-1 flex-wrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span> <span class="text-[9px] bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded font-normal text-slate-600 dark:text-slate-300">${window.escapeHtml(m.role)}</span> ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}</div>
+                    <div class="flex items-center gap-1 flex-wrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span> ${window.getMemberRoleBadgeHtml ? window.getMemberRoleBadgeHtml(m.role, 'text-[9px] px-1.5 py-0.5 rounded font-black text-white leading-none') : ''} ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}</div>
                 </td>
                 <td colspan="4" class="p-1.5 sm:p-3 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5">
@@ -408,7 +408,7 @@ window.renderMemberList = () => {
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="text-[10px] font-black text-slate-400">#${i+1}</span>
                                     <div class="font-black text-slate-900 dark:text-white text-sm flex items-center">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
-                                    <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
+                                    ${window.getMemberRoleBadgeHtml ? window.getMemberRoleBadgeHtml(m.role, 'text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none') : ''}
                                     ${statusBadgeHtml}
                                     ${jokguBadgeHtml}
                                     ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
@@ -443,7 +443,7 @@ window.renderMemberList = () => {
                     ${avatarHtml}
                     <div class="flex items-center gap-1 flex-wrap">
                         <div class="font-black text-slate-900 dark:text-white text-[11px] sm:text-sm flex items-center whitespace-nowrap">${backNoHtml}<span class="member-name font-black" style="${nameStyle}">${window.escapeHtml(m.name)}</span></div>
-                        <div class="text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm whitespace-nowrap leading-none" style="background-color:${color}">${window.escapeHtml(m.role)}</div>
+                        ${window.getMemberRoleBadgeHtml ? window.getMemberRoleBadgeHtml(m.role, 'text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm whitespace-nowrap leading-none') : ''}
                         ${statusBadgeHtml}
                         ${jokguBadgeHtml}
                         ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
@@ -1023,7 +1023,7 @@ window.openMemberAvatarZoom = (memberId) => {
     if (!modal || !img) return;
     img.src = m.photoUrl;
     window._applyAvatarImgCropStyle(img, m.photoPos, m.photoCrop);
-    if (nameEl) nameEl.innerText = `${m.name} (${m.role || '회원'})`;
+    if (nameEl) nameEl.innerText = (m.role && m.role !== '일반회원') ? `${m.name} (${m.role})` : `${m.name}`;
     const frame = window.getPositionFrameMeta(m.position);
     if (frameEl) {
         frameEl.className = `p-1.5 rounded-full bg-gradient-to-tr ${frame.grad} ${frame.glow} shadow-lg`;
@@ -1497,7 +1497,7 @@ window.renderMemberSummary = () => {
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white">${window.escapeHtml(m.name || '')}</span>
-                        <span class="text-[10px] px-1.5 py-0.5 rounded font-black text-white leading-none" style="background-color:${roleColor}">${window.escapeHtml(m.role || '')}</span>
+                        ${window.getMemberRoleBadgeHtml ? window.getMemberRoleBadgeHtml(m.role, 'text-[10px] px-1.5 py-0.5 rounded font-black text-white leading-none') : ''}
                         ${statusHtml}
                         ${assocPillHtml}
                     </div>
@@ -1551,7 +1551,8 @@ function buildMemberSummaryShareText() {
     list.forEach((m, i) => {
         const rawNo = String(m.backNo || '').trim();
         const noTag = rawNo ? `[No.${rawNo.padStart(2, '0')}] ` : '';
-        const info = [m.role || '회원', m.position || '', m.division || ''].filter(Boolean).join(' · ');
+        const roleInfo = (m.role && m.role !== '일반회원') ? m.role : '';
+        const info = [roleInfo, m.position || '', m.division || ''].filter(Boolean).join(' · ');
         const top = String(m.topSize || '').trim();
         const bottom = String(m.bottomSize || '').trim();
         const sizeStr = (top || bottom) ? ` | 상의:${top || '-'}/하의:${bottom || '-'}` : '';

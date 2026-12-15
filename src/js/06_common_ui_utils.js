@@ -1140,6 +1140,12 @@ window.finalizeMemberLogin = (m, isGoogle = false) => {
 
 
 // --- [구글 계정 연동 뱃지 생성 함수] ---
+window.getMemberRoleBadgeHtml = (role, extraCls = 'text-[11px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none') => {
+    const r = String(role || '').trim();
+    if (!r || r === '일반회원') return '';
+    const color = (typeof roleColors !== 'undefined' && roleColors[r]) ? roleColors[r] : '#334155';
+    return `<span class="inline-block ${extraCls}" style="background-color:${color}">${window.escapeHtml(r)}</span>`;
+};
 window.getGoogleBadgeHtml = (m) => {
     if (!m || !m.googleUid) return '';
     const emailTip = m.googleEmail ? ` (${window.escapeHtml(m.googleEmail)})` : '';

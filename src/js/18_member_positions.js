@@ -114,9 +114,7 @@ window.renderMemberPositions = () => {
                                 ${window.getMemberStatusBadgeHtml ? window.getMemberStatusBadgeHtml(m.status) : ''}
                                 ${window.getGoogleBadgeHtml ? window.getGoogleBadgeHtml(m) : ''}
                             </div>
-                            <span class="text-[9px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none" style="background-color: ${color}">
-                                ${window.escapeHtml(m.role)}
-                            </span>
+                            ${window.getMemberRoleBadgeHtml ? window.getMemberRoleBadgeHtml(m.role, 'text-[9px] px-1.5 py-0.5 rounded font-black text-white shadow-sm leading-none') : ''}
                         </div>
                         <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-bold border-t border-slate-50 dark:border-slate-800 pt-2 mt-0.5">
                             <span class="flex items-center gap-1"><i data-lucide="phone" class="w-3 h-3 text-slate-400"></i> ${m.phone || '-'}</span>
