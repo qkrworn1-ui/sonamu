@@ -478,6 +478,44 @@ window.getJokguAssocBadgeHtml = (m) => {
     return `<span class="inline-flex items-center text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50 leading-none whitespace-nowrap" title="대한족구협회 가입회원">KJA</span>`;
 };
 
+window.getEffectiveMemberLoginId = (loginId, phone) => {
+    const raw = String(loginId || '').trim();
+    if (raw) return raw;
+    const digits = String(phone || '').replace(/[^0-9]/g, '');
+    return digits.length >= 4 ? digits.slice(-4) : '';
+};
+
+window.findDuplicateLoginHolder = (loginId, phone, excludeId = null) => {
+    const eff = window.getEffectiveMemberLoginId(loginId, phone);
+    if (!eff) return null;
+    const effLower = eff.toLowerCase();
+    if (effLower === 'master') return { id: 'master', name: '최고 관리자(master)', role: '시스템', eff };
+    const hit = (members || []).find(x => {
+        if (!x || x.id === excludeId) return false;
+        const xEff = window.getEffectiveMemberLoginId(x.loginId, x.phone);
+        return xEff && xEff.toLowerCase() === effLower;
+    });
+    return hit ? { ...hit, eff } : null;
+};
+
+window.checkLoginIdDupUI = () => {
+    const msgEl = window.$('m-loginid-dup-msg');
+    if (!msgEl) return;
+    const loginId = window.$('m-loginId')?.value || '';
+    const phone = window.$('m-phone')?.value || '';
+    const dup = window.findDuplicateLoginHolder(loginId, phone, editingMemberId);
+    if (dup) {
+        const isAuto = !String(loginId || '').trim();
+        msgEl.textContent = isAuto
+            ? `기본 아이디(${dup.eff})가 '${dup.name}' 회원과 중복됩니다. 별도 아이디를 입력하세요.`
+            : `'${dup.eff}' 아이디는 이미 '${dup.name}' 회원이 사용 중입니다.`;
+        msgEl.classList.remove('hidden');
+    } else {
+        msgEl.textContent = '';
+        msgEl.classList.add('hidden');
+    }
+};
+
 window.getAvailableBackNumbers = (excludeId = null, limit = 6) => {
     const used = new Set();
     (members || []).forEach(x => {
@@ -538,6 +576,7 @@ window.showAdminForm = () => {
         c.classList.add('opacity-100');
         window.$('member-form-card').classList.add('scale-100');
         window.renderBackNoSuggestions();
+        window.checkLoginIdDupUI();
     }, 10);
 };
 
@@ -579,7 +618,7 @@ window.resetMemberForm = (force = true) => {
         const jCb = window.$('m-jokguAssocMember');
         if (jCb) { jCb.checked = false; jCb.disabled = false; }
 
-        ['m-score-container', 'm-bonus-container', 'm-current-mileage-display', 'm-bonus-mileage-display', 'm-backno-suggest-wrap'].forEach(id => {
+        ['m-score-container', 'm-bonus-container', 'm-current-mileage-display', 'm-bonus-mileage-display', 'm-backno-suggest-wrap', 'm-loginid-dup-msg'].forEach(id => {
             const el = window.$(id);
             if(el) el.classList.add('hidden');
         });
@@ -639,6 +678,7 @@ window.editMember = id => {
         c.classList.add('opacity-100');
         window.$('member-form-card').classList.add('scale-100');
         window.renderBackNoSuggestions();
+        window.checkLoginIdDupUI();
     }, 10);
     
     const cy = window.getTodayString().substring(0,4);
@@ -763,15 +803,18 @@ window.addOrUpdateMember = async () => {
             return;
         }
     }
-    const targetLoginId = String(m.loginId || '').trim();
-    if (targetLoginId !== '') {
-        const dupLogin = (members || []).find(x => x && x.id !== m.id && String(x.loginId || '').trim() === targetLoginId);
-        if (dupLogin) {
-            window.isSavingData = false;
-            window.showAlert(`아이디 '${targetLoginId}'는 이미 '${dupLogin.name}'(${dupLogin.role || '회원'}) 회원이 사용 중입니다.`);
-            setTimeout(() => window.$('m-loginId')?.focus(), 50);
-            return;
-        }
+    const dupLogin = window.findDuplicateLoginHolder(m.loginId, m.phone, m.id);
+    if (dupLogin) {
+        window.isSavingData = false;
+        const isAuto = !String(m.loginId || '').trim();
+        const roleLabel = (dupLogin.role && dupLogin.role !== '일반회원') ? `(${dupLogin.role})` : '';
+        window.showAlert(
+            isAuto
+                ? `아이디 미입력 시 사용되는 기본 아이디 '${dupLogin.eff}'가 이미 '${dupLogin.name}'${roleLabel} 회원과 중복됩니다.\n고유한 아이디를 직접 입력해 주세요.`
+                : `아이디 '${dupLogin.eff}'는 이미 '${dupLogin.name}'${roleLabel} 회원이 사용 중입니다.\n다른 아이디를 입력해 주세요.`
+        );
+        setTimeout(() => window.$('m-loginId')?.focus(), 50);
+        return;
     }
     
     if(m.loginPw) {
