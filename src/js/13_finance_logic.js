@@ -852,6 +852,55 @@ function groupMonthlyReportRows(list) {
     return groups;
 }
 
+function getTopEventWorkoutAttendees(targetPeriod, isYearly) {
+    const targetYear = targetPeriod.substring(0, 4);
+    const todayStr = window.getTodayString ? window.getTodayString() : new Date().toISOString().slice(0, 10);
+    const eligible = (members || []).filter(m => m && m.role !== '파트너' && m.role !== '초청선수');
+    const evts = typeof teamEvents !== 'undefined' ? teamEvents : [];
+    const pList = typeof posts !== 'undefined' ? posts : [];
+
+    const rows = eligible.map(m => {
+        let workoutCnt = 0;
+        if (typeof window.getMemberMileageItems === 'function') {
+            const items = window.getMemberMileageItems(m, evts, pList, targetYear, true) || [];
+            workoutCnt = items.filter(it =>
+                it.icon === 'user-check' &&
+                it.d &&
+                String(it.d).startsWith(targetPeriod) &&
+                String(it.d) <= todayStr
+            ).length;
+        }
+
+        let eventCnt = 0;
+        (pList || []).forEach(p => {
+            if (!p || !p.isEvent) return;
+            const ed = String(p.eventDate || p.date || '').substring(0, 10);
+            if (!ed || !ed.startsWith(targetPeriod) || ed > todayStr) return;
+            const v = p.votes ? p.votes[m.id] : null;
+            if (!v) return;
+            const vals = Array.isArray(v) ? v : [v];
+            if (vals.some(val => String(val).includes('참석') || String(val) === 'attend')) {
+                eventCnt += 1;
+            }
+        });
+
+        return {
+            member: m,
+            workoutCnt,
+            eventCnt,
+            total: workoutCnt + eventCnt
+        };
+    }).filter(r => r.total > 0);
+
+    rows.sort((a, b) => {
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.workoutCnt !== a.workoutCnt) return b.workoutCnt - a.workoutCnt;
+        return String(a.member.name || '').localeCompare(String(b.member.name || ''), 'ko');
+    });
+
+    return rows.slice(0, 5);
+}
+
 window.renderReport = () => {
     const isYearly = currentReportType === 'year';
     let ym = window.$('report-month')?.value; if(!ym) { ym=window.getTodayString().substring(0,7); window.setVal('report-month', ym); }
@@ -1288,6 +1337,41 @@ window.renderReport = () => {
                 <span class="text-indigo-100 font-black mb-1 md:mb-2 text-[10px] md:text-xs relative z-10">${isYearly?'당해':'당월'} 통장 잔액</span><span class="text-lg sm:text-xl md:text-2xl font-black text-white text-right relative z-10 drop-shadow-md whitespace-nowrap">${cBal.toLocaleString()}원</span>
             </div>
         </div>
+    </div>`;
+
+    const topAttendees = getTopEventWorkoutAttendees(targetPeriod, isYearly);
+    const rankBadges = ['🥇', '🥈', '🥉', '4위', '5위'];
+    const topAttendeesHtml = topAttendees.length
+        ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            ${topAttendees.map((r, idx) => {
+                const avatarHtml = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(r.member, 'w-9 h-9', 'text-xs') : '';
+                const rankCls = idx < 3
+                    ? 'bg-amber-100 text-amber-800 border-amber-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200';
+                return `<div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-left sm:text-center">
+                    <div class="flex sm:flex-col items-center gap-2 min-w-0">
+                        <span class="text-[11px] font-black px-2 py-0.5 rounded-full border ${rankCls} shrink-0">${rankBadges[idx] || `${idx + 1}위`}</span>
+                        ${avatarHtml}
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-black text-slate-900 truncate">${window.escapeHtml(r.member.name || '')}</div>
+                            <div class="text-[10px] font-bold text-slate-400 truncate">${window.escapeHtml(r.member.role || '')}</div>
+                        </div>
+                    </div>
+                    <div class="text-right sm:text-center shrink-0">
+                        <div class="text-sm font-black text-red-600">${r.total}회</div>
+                        <div class="text-[10px] font-bold text-slate-400 whitespace-nowrap">운동 ${r.workoutCnt} · 행사 ${r.eventCnt}</div>
+                    </div>
+                </div>`;
+            }).join('')}
+        </div>`
+        : `<div class="text-center py-4 text-xs font-bold text-slate-400">해당 기간 참석 기록이 없습니다.</div>`;
+
+    ih += `<div class="mt-6 md:mt-8 bg-slate-50 p-4 md:p-5 rounded-[1.5rem] border border-slate-200 shadow-sm print:border-slate-300 print:shadow-none">
+        <h3 class="text-sm md:text-base font-black text-slate-800 mb-3 flex items-center gap-2">
+            <div class="bg-amber-100 p-1.5 rounded-lg print:hidden"><i data-lucide="award" class="w-4 h-4 text-amber-600"></i></div>
+            ${isYearly?'당해':'당월'} 운동 · 행사 우수 참석자 <span class="text-[10px] bg-neutral-900 text-white px-2 py-0.5 rounded-full ml-1">TOP 5</span>
+        </h3>
+        ${topAttendeesHtml}
     </div>`;
 
     ih += `<div class="mt-6 md:mt-8 bg-white p-5 rounded-[1.5rem] border border-slate-200 shadow-sm print:border-none print:shadow-none print:p-0 print:mt-6">
