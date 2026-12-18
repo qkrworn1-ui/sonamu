@@ -395,11 +395,9 @@ function isCustomFinanceAccount(category, typeStr) {
 
 window.populateIncomeFilterOptions = () => {
     const mSel = window.$('income-filter-member');
-    const aSel = window.$('income-filter-account');
-    if (!mSel || !aSel) return;
+    if (!mSel) return;
 
     const prevM = mSel.value;
-    const prevA = aSel.value;
 
     const memberNames = new Set();
     [...(members || [])]
@@ -407,26 +405,19 @@ window.populateIncomeFilterOptions = () => {
         .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'))
         .forEach(m => memberNames.add(String(m.name).trim()));
 
-    const accountNames = new Set();
     (transactions || []).forEach(t => {
         if (t.category !== 'income') return;
         if (t.name) memberNames.add(String(t.name).trim());
-        if (t.type) accountNames.add(String(t.type).trim());
     });
 
     const sortedMembers = Array.from(memberNames).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
-    const sortedAccounts = Array.from(accountNames).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
-
     mSel.innerHTML = `<option value="">전체 회원</option>` + sortedMembers.map(n => `<option value="${window.escapeHtml(n)}">${window.escapeHtml(n)}</option>`).join('');
-    aSel.innerHTML = `<option value="">전체 항목</option>` + sortedAccounts.map(a => `<option value="${window.escapeHtml(a)}">${window.escapeHtml(a)}</option>`).join('');
 
     if (prevM && sortedMembers.includes(prevM)) mSel.value = prevM;
-    if (prevA && sortedAccounts.includes(prevA)) aSel.value = prevA;
 };
 
 window.resetIncomeFilters = () => {
     if (window.$('income-filter-member')) window.$('income-filter-member').value = '';
-    if (window.$('income-filter-account')) window.$('income-filter-account').value = '';
     if (window.$('income-filter-period')) window.$('income-filter-period').value = 'month';
     window.renderTransactionLists();
 };
@@ -482,14 +473,12 @@ window.renderTransactionLists = () => {
                 if (t.category !== c) return false;
                 if (c === 'income' && typeof window.isFinanceAdmin === 'function' && window.isFinanceAdmin()) {
                     const fMember = window.$('income-filter-member')?.value || '';
-                    const fAccount = window.$('income-filter-account')?.value || '';
                     const fPeriod = window.$('income-filter-period')?.value || 'month';
 
                     if (fPeriod === 'month' && !String(t.date||'').startsWith(currentLedgerMonthStr)) return false;
                     else if (fPeriod === 'year' && !String(t.date||'').startsWith(String(currentLedgerMonthStr||'').slice(0, 4))) return false;
 
                     if (fMember && String(t.name||'').trim() !== fMember) return false;
-                    if (fAccount && String(t.type||'').trim() !== fAccount) return false;
                     return true;
                 }
                 return String(t.date||'').startsWith(currentLedgerMonthStr);
@@ -497,12 +486,36 @@ window.renderTransactionLists = () => {
             const totalFilteredAmt = ls.reduce((s,t)=>s+(Number(t.amount)||0),0);
             if (c === 'income') {
                 const fSummary = window.$('income-filter-summary');
+                const fPills = window.$('income-filter-account-pills');
+                const fMember = window.$('income-filter-member')?.value || '';
+                const fPeriod = window.$('income-filter-period')?.value || 'month';
                 if (fSummary) {
-                    const fMember = window.$('income-filter-member')?.value || '';
-                    const fAccount = window.$('income-filter-account')?.value || '';
-                    const fPeriod = window.$('income-filter-period')?.value || 'month';
-                    const isFiltered = !!(fMember || fAccount || fPeriod !== 'month');
+                    const isFiltered = !!(fMember || fPeriod !== 'month');
                     fSummary.innerText = isFiltered ? `${ls.length}건 · ${totalFilteredAmt.toLocaleString()}원` : '';
+                }
+                if (fPills) {
+                    if (fMember && typeof window.isFinanceAdmin === 'function' && window.isFinanceAdmin()) {
+                        const byType = {};
+                        ls.forEach(t => {
+                            const tp = String(t.type || '기타').trim();
+                            if (!byType[tp]) byType[tp] = { count: 0, amount: 0 };
+                            byType[tp].count += 1;
+                            byType[tp].amount += (Number(t.amount) || 0);
+                        });
+                        const entries = Object.entries(byType);
+                        if (entries.length > 0) {
+                            fPills.classList.remove('hidden');
+                            fPills.innerHTML = entries.map(([tp, info]) =>
+                                `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50">${window.escapeHtml(tp)} ${info.count}건 (${info.amount.toLocaleString()}원)</span>`
+                            ).join('');
+                        } else {
+                            fPills.classList.add('hidden');
+                            fPills.innerHTML = '';
+                        }
+                    } else {
+                        fPills.classList.add('hidden');
+                        fPills.innerHTML = '';
+                    }
                 }
             }
             window.setText(c+'-total-display', totalFilteredAmt.toLocaleString());
