@@ -393,7 +393,46 @@ function isCustomFinanceAccount(category, typeStr) {
     return !list.includes(val);
 }
 
+window.populateIncomeFilterOptions = () => {
+    const mSel = window.$('income-filter-member');
+    const aSel = window.$('income-filter-account');
+    if (!mSel || !aSel) return;
+
+    const prevM = mSel.value;
+    const prevA = aSel.value;
+
+    const memberNames = new Set();
+    [...(members || [])]
+        .filter(m => m && m.name)
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'))
+        .forEach(m => memberNames.add(String(m.name).trim()));
+
+    const accountNames = new Set();
+    (transactions || []).forEach(t => {
+        if (t.category !== 'income') return;
+        if (t.name) memberNames.add(String(t.name).trim());
+        if (t.type) accountNames.add(String(t.type).trim());
+    });
+
+    const sortedMembers = Array.from(memberNames).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+    const sortedAccounts = Array.from(accountNames).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+
+    mSel.innerHTML = `<option value="">전체 회원</option>` + sortedMembers.map(n => `<option value="${window.escapeHtml(n)}">${window.escapeHtml(n)}</option>`).join('');
+    aSel.innerHTML = `<option value="">전체 항목</option>` + sortedAccounts.map(a => `<option value="${window.escapeHtml(a)}">${window.escapeHtml(a)}</option>`).join('');
+
+    if (prevM && sortedMembers.includes(prevM)) mSel.value = prevM;
+    if (prevA && sortedAccounts.includes(prevA)) aSel.value = prevA;
+};
+
+window.resetIncomeFilters = () => {
+    if (window.$('income-filter-member')) window.$('income-filter-member').value = '';
+    if (window.$('income-filter-account')) window.$('income-filter-account').value = '';
+    if (window.$('income-filter-period')) window.$('income-filter-period').value = 'month';
+    window.renderTransactionLists();
+};
+
 window.renderTransactionLists = () => {
+    if (typeof window.populateIncomeFilterOptions === 'function') window.populateIncomeFilterOptions();
     // [수정] 통장 잔고 및 장부 목록에서 파트너 필터링(isNP)을 제거하여 클럽의 모든 입출금 내역을 투명하게 공개함.
     const ti=(transactions||[]).filter(t=>t.category==='income').reduce((s,t)=>s+(Number(t.amount)||0),0), te=(transactions||[]).filter(t=>t.category==='expense').reduce((s,t)=>s+(Number(t.amount)||0),0), bb=ti-te;
     const iBal = window.$('income-bank-balance-display'), eBal = window.$('expense-bank-balance-display'), sBal = window.$('summary-balance');
@@ -439,8 +478,34 @@ window.renderTransactionLists = () => {
             } else {
                 window.setHtml(c+'-thead', `<tr><th class="p-3">날짜</th><th class="p-3">${isE?'항목':'성명'}</th><th class="p-3">${isE?'메모':'계정'}</th><th class="p-3 text-right">금액/잔액</th></tr>`);
             }
-            const ls=(transactions||[]).filter(t=>t.category===c&&String(t.date||'').startsWith(currentLedgerMonthStr));
-            window.setText(c+'-total-display', ls.reduce((s,t)=>s+(Number(t.amount)||0),0).toLocaleString());
+            let ls = (transactions||[]).filter(t => {
+                if (t.category !== c) return false;
+                if (c === 'income' && typeof window.isFinanceAdmin === 'function' && window.isFinanceAdmin()) {
+                    const fMember = window.$('income-filter-member')?.value || '';
+                    const fAccount = window.$('income-filter-account')?.value || '';
+                    const fPeriod = window.$('income-filter-period')?.value || 'month';
+
+                    if (fPeriod === 'month' && !String(t.date||'').startsWith(currentLedgerMonthStr)) return false;
+                    else if (fPeriod === 'year' && !String(t.date||'').startsWith(String(currentLedgerMonthStr||'').slice(0, 4))) return false;
+
+                    if (fMember && String(t.name||'').trim() !== fMember) return false;
+                    if (fAccount && String(t.type||'').trim() !== fAccount) return false;
+                    return true;
+                }
+                return String(t.date||'').startsWith(currentLedgerMonthStr);
+            });
+            const totalFilteredAmt = ls.reduce((s,t)=>s+(Number(t.amount)||0),0);
+            if (c === 'income') {
+                const fSummary = window.$('income-filter-summary');
+                if (fSummary) {
+                    const fMember = window.$('income-filter-member')?.value || '';
+                    const fAccount = window.$('income-filter-account')?.value || '';
+                    const fPeriod = window.$('income-filter-period')?.value || 'month';
+                    const isFiltered = !!(fMember || fAccount || fPeriod !== 'month');
+                    fSummary.innerText = isFiltered ? `${ls.length}건 · ${totalFilteredAmt.toLocaleString()}원` : '';
+                }
+            }
+            window.setText(c+'-total-display', totalFilteredAmt.toLocaleString());
             window.setHtml(c+'-list-body', ls.length?ls.sort((a,b)=>{
                 const dComp = String(b.date||'').localeCompare(String(a.date||''));
                 if (dComp !== 0) return dComp;
