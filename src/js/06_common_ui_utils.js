@@ -1127,6 +1127,15 @@ window.finalizeMemberLogin = (m, isGoogle = false) => {
 
     // [즉시 전환] 화면 먼저 0.01초만에 전환
     document.documentElement.classList.add('app-loaded');
+    if (m.role === '총무') {
+        try {
+            const u = new URL(window.location.href);
+            if (!u.searchParams.get('teamId') && !u.searchParams.get('eventId') && u.searchParams.has('tab')) {
+                u.searchParams.set('tab', 'dashboard');
+                history.replaceState({ tab: 'dashboard' }, null, u.toString());
+            }
+        } catch(e) {}
+    }
     window.updateUI();
     window.checkAndRouteFromUrl();
 
