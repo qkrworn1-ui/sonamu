@@ -469,54 +469,77 @@ window.renderTransactionLists = () => {
             } else {
                 window.setHtml(c+'-thead', `<tr><th class="p-3">날짜</th><th class="p-3">${isE?'항목':'성명'}</th><th class="p-3">${isE?'메모':'계정'}</th><th class="p-3 text-right">금액/잔액</th></tr>`);
             }
+            const isFinAdmin = (typeof window.isFinanceAdmin === 'function' && window.isFinanceAdmin());
+            const curUid = sessionStorage.getItem('sonamu_user_id');
+            const curUserObj = (members || []).find(m => m.id === curUid);
+            const curUserName = String(curUserObj?.name || sessionStorage.getItem('sonamu_user_name') || '').trim();
+            const myOnlyBar = window.$('income-member-only-bar');
+            const myOnlyChk = window.$('income-my-only-chk');
+            const isMyOnly = !isFinAdmin && !!(curUid && curUid !== 'master' && curUserName && myOnlyChk?.checked);
+
+            if (c === 'income' && myOnlyBar) {
+                myOnlyBar.classList.toggle('hidden', isFinAdmin || !curUid || curUid === 'master' || !curUserName);
+            }
+
+            const matchPeriod = (t, period) => {
+                if (period === 'month') return String(t.date||'').startsWith(currentLedgerMonthStr);
+                if (period === 'year') return String(t.date||'').startsWith(String(currentLedgerMonthStr||'').slice(0, 4));
+                return true;
+            };
+
             let ls = (transactions||[]).filter(t => {
                 if (t.category !== c) return false;
-                if (c === 'income' && typeof window.isFinanceAdmin === 'function' && window.isFinanceAdmin()) {
+                if (c === 'income' && isFinAdmin) {
                     const fMember = window.$('income-filter-member')?.value || '';
                     const fPeriod = window.$('income-filter-period')?.value || 'month';
-
-                    if (fPeriod === 'month' && !String(t.date||'').startsWith(currentLedgerMonthStr)) return false;
-                    else if (fPeriod === 'year' && !String(t.date||'').startsWith(String(currentLedgerMonthStr||'').slice(0, 4))) return false;
-
+                    if (!matchPeriod(t, fPeriod)) return false;
                     if (fMember && String(t.name||'').trim() !== fMember) return false;
                     return true;
+                }
+                if (c === 'income' && isMyOnly) {
+                    const myPeriod = window.$('income-my-period')?.value || 'month';
+                    if (!matchPeriod(t, myPeriod)) return false;
+                    return String(t.name||'').trim() === curUserName;
                 }
                 return String(t.date||'').startsWith(currentLedgerMonthStr);
             });
             const totalFilteredAmt = ls.reduce((s,t)=>s+(Number(t.amount)||0),0);
             if (c === 'income') {
+                const renderAccountPills = (el, list, show) => {
+                    if (!el) return;
+                    if (!show) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+                    const byType = {};
+                    list.forEach(t => {
+                        const tp = String(t.type || '기타').trim();
+                        if (!byType[tp]) byType[tp] = { count: 0, amount: 0 };
+                        byType[tp].count += 1;
+                        byType[tp].amount += (Number(t.amount) || 0);
+                    });
+                    const entries = Object.entries(byType);
+                    if (entries.length > 0) {
+                        el.classList.remove('hidden');
+                        el.innerHTML = entries.map(([tp, info]) =>
+                            `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50">${window.escapeHtml(tp)} ${info.count}건 (${info.amount.toLocaleString()}원)</span>`
+                        ).join('');
+                    } else {
+                        el.classList.add('hidden');
+                        el.innerHTML = '';
+                    }
+                };
+
                 const fSummary = window.$('income-filter-summary');
-                const fPills = window.$('income-filter-account-pills');
                 const fMember = window.$('income-filter-member')?.value || '';
                 const fPeriod = window.$('income-filter-period')?.value || 'month';
                 if (fSummary) {
-                    const isFiltered = !!(fMember || fPeriod !== 'month');
-                    fSummary.innerText = isFiltered ? `${ls.length}건 · ${totalFilteredAmt.toLocaleString()}원` : '';
+                    fSummary.innerText = (isFinAdmin && (fMember || fPeriod !== 'month')) ? `${ls.length}건 · ${totalFilteredAmt.toLocaleString()}원` : '';
                 }
-                if (fPills) {
-                    if (fMember && typeof window.isFinanceAdmin === 'function' && window.isFinanceAdmin()) {
-                        const byType = {};
-                        ls.forEach(t => {
-                            const tp = String(t.type || '기타').trim();
-                            if (!byType[tp]) byType[tp] = { count: 0, amount: 0 };
-                            byType[tp].count += 1;
-                            byType[tp].amount += (Number(t.amount) || 0);
-                        });
-                        const entries = Object.entries(byType);
-                        if (entries.length > 0) {
-                            fPills.classList.remove('hidden');
-                            fPills.innerHTML = entries.map(([tp, info]) =>
-                                `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50">${window.escapeHtml(tp)} ${info.count}건 (${info.amount.toLocaleString()}원)</span>`
-                            ).join('');
-                        } else {
-                            fPills.classList.add('hidden');
-                            fPills.innerHTML = '';
-                        }
-                    } else {
-                        fPills.classList.add('hidden');
-                        fPills.innerHTML = '';
-                    }
+                renderAccountPills(window.$('income-filter-account-pills'), ls, isFinAdmin && !!fMember);
+
+                const mySummary = window.$('income-my-summary');
+                if (mySummary) {
+                    mySummary.innerText = isMyOnly ? `${ls.length}건 · ${totalFilteredAmt.toLocaleString()}원` : '';
                 }
+                renderAccountPills(window.$('income-my-account-pills'), ls, isMyOnly);
             }
             window.setText(c+'-total-display', totalFilteredAmt.toLocaleString());
             window.setHtml(c+'-list-body', ls.length?ls.sort((a,b)=>{
