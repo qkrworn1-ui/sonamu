@@ -45,6 +45,9 @@ window.showTab = (id, skipHistory = false) => {
     }
     
     window.updateUI();
+    if (id === 'finance' && typeof window.isFinanceAdmin === 'function' && !window.isFinanceAdmin() && typeof window.switchFinanceTab === 'function') {
+        window.switchFinanceTab('status');
+    }
 };
 
 window.switchFinanceTab = t => {
@@ -236,6 +239,10 @@ window.updateUI = () => {
             if(r === '준회원') e.classList.add('hidden');
             else if(!e.classList.contains('partner-hidden') || r !== '파트너') e.classList.remove('hidden');
         });
+        const subBtnBoard = window.$('subbtn-board');
+        if (subBtnBoard) {
+            subBtnBoard.innerText = (typeof window.isNoticeAdmin === 'function' && window.isNoticeAdmin()) ? '공지 · 투표등록' : '공지사항';
+        }
 
         const navButtons = document.querySelectorAll('nav > button');
         if (r === 'guest') {

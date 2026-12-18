@@ -337,6 +337,42 @@ window.renderDashboardMyFeeStatus = (curUser, curUid, td) => {
     }
 };
 
+window.switchDashboardNewsTab = (tab = 'notice') => {
+    const panels = {
+        notice: window.$('dash-news-panel-notice'),
+        schedule: window.$('dash-news-panel-schedule'),
+        gallery: window.$('dash-news-panel-gallery')
+    };
+    const btns = {
+        notice: window.$('dash-news-btn-notice'),
+        schedule: window.$('dash-news-btn-schedule'),
+        gallery: window.$('dash-news-btn-gallery')
+    };
+    const moreBtn = window.$('dash-news-more-btn');
+    const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 shadow-sm';
+    const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white';
+
+    Object.keys(panels).forEach(k => {
+        if (panels[k]) panels[k].classList.toggle('hidden', k !== tab);
+        if (btns[k]) {
+            const extra = k === 'gallery' ? 'partner-hidden ' : '';
+            btns[k].className = extra + (k === tab ? activeCls : idleCls);
+        }
+    });
+    if (moreBtn) {
+        if (tab === 'schedule') {
+            moreBtn.innerText = '일정 →';
+            moreBtn.setAttribute('onclick', "window.showTab('teams')");
+        } else if (tab === 'gallery') {
+            moreBtn.innerText = '사진첩 →';
+            moreBtn.setAttribute('onclick', "window.showTab('gallery')");
+        } else {
+            moreBtn.innerText = '전체 →';
+            moreBtn.setAttribute('onclick', "window.showTab('board')");
+        }
+    }
+};
+
 window.updateDashboard = () => {
     window.updateDashboardCapacity();
     window.updateDashboardMileageInfo();
