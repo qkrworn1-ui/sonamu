@@ -394,6 +394,11 @@ window.updateDashboard = () => {
     if (window.$('dashboard-user-name')) window.$('dashboard-user-name').innerText = curUser.name || '회원';
     if (window.$('dashboard-user-role')) window.$('dashboard-user-role').innerText = curUser.role || curRole;
     if (window.renderDashboardMyFeeStatus) window.renderDashboardMyFeeStatus(curUser, curUid, td);
+    const treasurerBar = window.$('dashboard-treasurer-quick-bar');
+    if (treasurerBar) {
+        const isTreasurer = (curUser.role === '총무' || curRole === '총무');
+        treasurerBar.classList.toggle('hidden', !isTreasurer);
+    }
 
     if (vTeam) {
         const nextDateStr = vTeam.dDate || vTeam.date || '';

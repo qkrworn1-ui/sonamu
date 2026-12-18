@@ -1,5 +1,5 @@
 // --- [0. 버전 및 환경 설정] ---
-const APP_VERSION = 'v3.9.109';
-const LAST_UPDATED = '2026-12-15 15:10';
+const APP_VERSION = 'v3.9.110';
+const LAST_UPDATED = '2026-12-18 11:35';
 window.APP_VERSION = APP_VERSION;
 window.LAST_UPDATED = LAST_UPDATED;
