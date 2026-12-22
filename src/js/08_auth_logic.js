@@ -145,8 +145,57 @@ window.gisTokenClient = null;
     };
 })();
 
+window.renderInlineGoogleSignInButton = () => {
+    const wrap = document.getElementById('gis-inline-signin-wrap');
+    if (!wrap || typeof google === 'undefined' || !google.accounts || !google.accounts.id) return;
+    try {
+        wrap.innerHTML = '';
+        const parentW = wrap.parentElement ? wrap.parentElement.clientWidth : 320;
+        const w = Math.max(240, Math.min(360, parentW || 320));
+        google.accounts.id.renderButton(wrap, {
+            theme: 'outline',
+            size: 'large',
+            shape: 'pill',
+            text: 'continue_with',
+            locale: 'ko',
+            width: w
+        });
+    } catch (e) {
+        console.warn("renderInlineGoogleSignInButton warning:", e);
+    }
+};
+
 // [신규] Google Identity Services (GIS) 최신 공식 클라이언트 초기화 (승인된 도메인 연동)
 window.initGIS = () => {
+    if (typeof google !== 'undefined' && google.accounts && google.accounts.id && !window._gisIdInited) {
+        try {
+            window._gisIdInited = true;
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: async (response) => {
+                    if (!response || !response.credential) return;
+                    try {
+                        const cred = firebase.auth.GoogleAuthProvider.credential(response.credential);
+                        const authRes = await firebase.auth().signInWithCredential(cred);
+                        if (authRes && authRes.user) {
+                            await window.processGoogleUserLogin(authRes.user);
+                        }
+                    } catch (err) {
+                        console.error("GIS ID credential login error:", err);
+                        window.switchLoginTab('pw', false);
+                        window.showAlert("구글 계정 인증 처리 중 오류가 발생하여 아이디/비밀번호 로그인으로 전환합니다:\n" + (err.message || err.code));
+                    }
+                },
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+            window.renderInlineGoogleSignInButton();
+        } catch (idErr) {
+            console.warn("GIS id init warning:", idErr);
+        }
+    } else if (window._gisIdInited) {
+        window.renderInlineGoogleSignInButton();
+    }
     if (window.gisTokenClient) return true;
     if (typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
         try {
