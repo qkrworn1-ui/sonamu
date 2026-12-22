@@ -567,7 +567,10 @@ window.downloadBackup = () => {
 let inactivityTimer;
 const resetInactivityTimer = () => {
     clearTimeout(inactivityTimer);
-    if(sessionStorage.getItem('sonamu_user_id')) {
+    const uid = sessionStorage.getItem('sonamu_user_id');
+    const isAutoKeep = localStorage.getItem('sonamu_google_auto_login') === '1' || localStorage.getItem('sonamu_rem') === '1';
+    // 자동로그인이 활성화된 일반/임원 기기는 백그라운드 대기 후 복귀 시 자동로그인이 풀리지 않도록 비활동 강제 로그아웃 제외 (마스터 계정 제외)
+    if (uid && (uid === 'master' || !isAutoKeep)) {
         inactivityTimer = setTimeout(() => {
             window.showAlert("장시간 활동이 없어 안전을 위해 자동 로그아웃 되었습니다.", "보안 알림");
             setTimeout(window.logout, 2000);
