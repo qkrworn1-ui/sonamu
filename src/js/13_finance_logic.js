@@ -1561,8 +1561,8 @@ window.renderReport = () => {
 
 window._calcReportCategoryUnpaid = (catName, yearStr) => {
     const c = String(catName || '').trim();
-    if (!c || c === '은행이자및캐쉬백' || c === '상금/대체입금' || c.includes('특별찬조') || c === '직접입력') {
-        return { skip: true, totalRegular: 0, paidCount: 0, exemptCount: 0, unpaidMembers: [] };
+    if (!c || c === '은행이자및캐쉬백' || c === '상금/대체입금' || c.includes('특별찬조') || c === '직접입력' || c === '월회비' || c === '년회비') {
+        return { skip: true, totalRegular: 0, paidCount: 0, exemptCount: 0, excludedMembers: [], unpaidMembers: [] };
     }
 
     const excludeRoles = ['준회원', '파트너', '비회원', '게스트', '신입', '신입회원', '휴면', '초청선수', '용병'];
