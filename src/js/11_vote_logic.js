@@ -31,7 +31,19 @@ window.renderActivities = () => {
         }
     }
 
-    const filtered = showOnlyRegularAct ? members.filter(m => m.role !== '파트너' && m.role !== '초청선수') : members;
+    const nonClubRoles = ['초청선수', '외부팀', '비회원', '게스트', '용병', '임시', '가입대기', '가입대기자', '탈퇴', '제명', '삭제'];
+    const deletedList = (typeof deletedMembers !== 'undefined' && Array.isArray(deletedMembers)) ? deletedMembers : [];
+    const filtered = (members || []).filter(m => {
+        if (!m || !m.name) return false;
+        if (m.isExternal || m.isDeleted || m.deleted || m.deletedAt) return false;
+        if (deletedList.some(d => d && ((m.id && d.id === m.id) || String(d.name || '').trim() === String(m.name || '').trim()))) return false;
+        const r = String(m.role || '').trim();
+        const st = String(m.status || '').trim();
+        if (nonClubRoles.some(nr => r === nr || r.includes(nr))) return false;
+        if (['탈퇴', '삭제', '제명'].some(s => st.includes(s))) return false;
+        if (showOnlyRegularAct && (r === '파트너' || r === '준회원' || r === '휴면')) return false;
+        return true;
+    });
 
     // [신규] 연도 선택 드롭다운 값 가져오기
     let selectedYear = window.currentMileageYear || new Date().getFullYear().toString();
