@@ -430,8 +430,12 @@ window._getSavedGoogleEmail = () => {
 window.updateGoogleAccountSwitchLink = () => {
     const wrap = document.getElementById('google-switch-account-wrap');
     const lbl = document.getElementById('google-last-email-label');
-    if (!wrap) return;
+    const btnText = document.querySelector('#btn-google-login .btn-google-text');
     const savedEmail = window._getSavedGoogleEmail();
+    if (btnText) {
+        btnText.innerText = savedEmail ? `인증된 계정으로 바로 로그인` : `Google 계정으로 로그인하기`;
+    }
+    if (!wrap) return;
     if (savedEmail) {
         if (lbl) lbl.innerText = savedEmail;
         wrap.classList.remove('hidden');
@@ -485,7 +489,7 @@ window.handleGoogleLogin = async (forceSelect = false) => {
             // (동기 호출로 iOS Safari / Chrome 모바일 팝업 차단 원천 방지)
             const savedEmail = !forceSelect ? window._getSavedGoogleEmail() : '';
             window._gisSilentAttempt = !!savedEmail;
-            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: 'none', hint: savedEmail } : { prompt: 'select_account' });
+            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: '', hint: savedEmail } : { prompt: 'select_account' });
             return;
         } catch (gisErr) {
             console.error("GIS request error:", gisErr);
@@ -526,7 +530,7 @@ window.handleGoogleLogin = async (forceSelect = false) => {
         try {
             const savedEmail = !forceSelect ? window._getSavedGoogleEmail() : '';
             window._gisSilentAttempt = !!savedEmail;
-            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: 'none', hint: savedEmail } : { prompt: 'select_account' });
+            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: '', hint: savedEmail } : { prompt: 'select_account' });
             return;
         } catch (gisErr) {
             console.error("GIS request error after wait:", gisErr);
