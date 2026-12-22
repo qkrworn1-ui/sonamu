@@ -308,10 +308,14 @@ window.startCloudSync = async () => {
                 if (sessionStorage.getItem('sonamu_user_role')) {
                     document.documentElement.classList.add('app-loaded');
                     window.checkAndRouteFromUrl();
-                } else if (localStorage.getItem('sonamu_google_auto_login') === '1' && localStorage.getItem('sonamu_last_google_uid')) {
+                } else if (
+                    localStorage.getItem('sonamu_google_auto_login') !== '0' &&
+                    localStorage.getItem('sonamu_google_auto_login') !== 'paused' &&
+                    (localStorage.getItem('sonamu_last_google_uid') || (typeof auth !== 'undefined' && auth.currentUser && !auth.currentUser.isAnonymous))
+                ) {
                     // [신뢰 기기 자동 로그인] 최초 1회 구글 인증된 기기면 회원 명부의 googleUid 연동 검증 후 자동 진입
-                    const savedGoogleUid = localStorage.getItem('sonamu_last_google_uid');
-                    const verifiedMember = (members || []).find(m => m && m.googleUid === savedGoogleUid);
+                    const savedGoogleUid = localStorage.getItem('sonamu_last_google_uid') || (auth.currentUser ? auth.currentUser.uid : '');
+                    const verifiedMember = (members || []).find(m => m && m.googleUid && m.googleUid === savedGoogleUid);
                     if (verifiedMember) {
                         window.finalizeMemberLogin(verifiedMember, true);
                     } else {
@@ -800,6 +804,23 @@ auth.onAuthStateChanged(authUser => {
         if (sessionStorage.getItem('sonamu_user_id')) {
             document.documentElement.classList.add('app-loaded');
             window.scheduleUpdateUI();
+        } else if (
+            !authUser.isAnonymous &&
+            localStorage.getItem('sonamu_google_auto_login') !== '0' &&
+            localStorage.getItem('sonamu_google_auto_login') !== 'paused'
+        ) {
+            // [재실행 자동 로그인] 앱 재실행으로 sessionStorage가 비었더라도 구글 인증 세션이 살아있으면 즉시 자동 로그인
+            let mList = (typeof members !== 'undefined' && members && members.length > 0) ? members : [];
+            if (mList.length === 0) {
+                try {
+                    const cachedM = localStorage.getItem('sonamu_cached_members');
+                    if (cachedM) mList = JSON.parse(cachedM);
+                } catch(e) {}
+            }
+            const verifiedMember = mList.find(m => m && m.googleUid === authUser.uid);
+            if (verifiedMember && typeof window.finalizeMemberLogin === 'function') {
+                window.finalizeMemberLogin(verifiedMember, true);
+            }
         }
     } else {
         // 비인증 상태여도 즉시 클라우드 동기화 시작 (백그라운드 익명 로그인 병행)
