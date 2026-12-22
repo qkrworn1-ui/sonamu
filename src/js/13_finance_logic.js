@@ -1161,7 +1161,7 @@ window.renderReport = () => {
                 const unpaidBtnHtml = unpaidInfo.skip
                     ? ''
                     : (unpaidInfo.unpaidMembers.length > 0
-                        ? `<button type="button" onclick="event.stopPropagation(); window.openReportUnpaidModal('${encodeURIComponent(c)}', '${targetPeriod}')" class="print:hidden text-[10px] font-black bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded-md transition-colors">미납 ${unpaidInfo.unpaidMembers.length}명</button>`
+                        ? `<button type="button" onclick="event.stopPropagation(); window.openReportUnpaidModal('${encodeURIComponent(c)}', '${targetPeriod}')" class="print:hidden text-[10px] font-black bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded-md transition-colors">미납 ${unpaidInfo.unpaidMembers.length}명</button><button type="button" onclick="event.stopPropagation(); window.shareReportUnpaidList('${encodeURIComponent(c)}', '${targetPeriod}')" title="미납 인원 공유" class="print:hidden text-[10px] font-black bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 px-1.5 py-0.5 rounded-md inline-flex items-center gap-0.5 transition-colors"><i data-lucide="share-2" class="w-3 h-3"></i><span>공유</span></button>`
                         : `<span class="print:hidden text-[10px] font-black bg-emerald-50 text-emerald-600 border border-emerald-200 px-1.5 py-0.5 rounded-md">전원납부</span>`);
                 
                 const groupedItems = groupReportCategoryItems(catItems[c] || []);
@@ -1757,11 +1757,42 @@ window.closeReportUnpaidModal = () => {
     }
 };
 
+window._buildReportUnpaidShareText = (catName, yearStr, info) => {
+    const names = (info.unpaidMembers || []).map(m => m.name).join(', ');
+    const excCount = (info.excludedMembers || []).length;
+    const excLine = excCount > 0 ? `\n(행사 불참 제외: ${excCount}명)` : '';
+    return `📢 [${yearStr}년 ${catName} 미납 안내]\n대상 정회원 ${info.totalRegular}명 중 미납 ${info.unpaidMembers.length}명${excLine}\n\n▶ 미납 회원: ${names || '없음'}`;
+};
+
 window.copyReportUnpaidList = () => {
     const ctx = window._lastReportUnpaidCtx;
     if (!ctx || !ctx.info) return;
-    const names = ctx.info.unpaidMembers.map(m => m.name).join(', ');
-    const txt = `[${ctx.yearStr}년 ${ctx.catName} 미납 안내]\n미납 인원 (${ctx.info.unpaidMembers.length}명): ${names || '없음'}`;
+    const txt = window._buildReportUnpaidShareText(ctx.catName, ctx.yearStr, ctx.info);
+    if (window.copyToClipboard) window.copyToClipboard(txt, '미납 회원 명단이 복사되었습니다.');
+};
+
+window.shareReportUnpaidList = async (encodedCat = null, yearStr = null) => {
+    let catName, yr, info;
+    if (encodedCat && yearStr) {
+        catName = decodeURIComponent(encodedCat);
+        yr = yearStr;
+        info = window._calcReportCategoryUnpaid(catName, yr);
+    } else if (window._lastReportUnpaidCtx) {
+        catName = window._lastReportUnpaidCtx.catName;
+        yr = window._lastReportUnpaidCtx.yearStr;
+        info = window._lastReportUnpaidCtx.info;
+    } else {
+        return;
+    }
+    const txt = window._buildReportUnpaidShareText(catName, yr, info);
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: `${yr}년 ${catName} 미납 안내`, text: txt });
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+    }
     if (window.copyToClipboard) window.copyToClipboard(txt, '미납 회원 명단이 복사되었습니다.');
 };
 
