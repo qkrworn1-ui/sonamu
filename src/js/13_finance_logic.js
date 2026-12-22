@@ -1157,6 +1157,12 @@ window.renderReport = () => {
 
                 const rowId = `yearly-inc-${idx}`;
                 const itemsCount = catCounts[c] || 0;
+                const unpaidInfo = window._calcReportCategoryUnpaid ? window._calcReportCategoryUnpaid(c, targetPeriod) : { skip: true };
+                const unpaidBtnHtml = unpaidInfo.skip
+                    ? ''
+                    : (unpaidInfo.unpaidMembers.length > 0
+                        ? `<button type="button" onclick="event.stopPropagation(); window.openReportUnpaidModal('${encodeURIComponent(c)}', '${targetPeriod}')" class="print:hidden text-[10px] font-black bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded-md transition-colors">미납 ${unpaidInfo.unpaidMembers.length}명</button>`
+                        : `<span class="print:hidden text-[10px] font-black bg-emerald-50 text-emerald-600 border border-emerald-200 px-1.5 py-0.5 rounded-md">전원납부</span>`);
                 
                 const groupedItems = groupReportCategoryItems(catItems[c] || []);
                 let itemsListHtml = groupedItems.map(item => {
@@ -1182,6 +1188,7 @@ window.renderReport = () => {
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 ${dispC}
                                 <span class="text-[10px] text-slate-400 font-bold">(${itemsCount}건)</span>
+                                ${unpaidBtnHtml}
                             </div>
                             <span id="arrow-${rowId}" class="print:hidden text-[10px] text-slate-400 font-bold shrink-0 ml-1">▼</span>
                         </div>
@@ -1376,6 +1383,7 @@ window.renderReport = () => {
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 ${dispC}
                                 <span class="text-[10px] text-slate-400 font-bold">(${itemsCount}건)</span>
+                                ${unpaidBtnHtml}
                             </div>
                             <span id="arrow-${rowId}" class="print:hidden text-[10px] text-slate-400 font-bold shrink-0 ml-1">▼</span>
                         </div>
@@ -1550,6 +1558,147 @@ window.renderReport = () => {
     rb.innerHTML = ih;
     if (window.switchReportSegment) window.switchReportSegment(window._currentReportSeg || 'income');
     if(window.lucide) window.lucide.createIcons();
+};
+
+window._calcReportCategoryUnpaid = (catName, yearStr) => {
+    const c = String(catName || '').trim();
+    if (!c || c === '은행이자및캐쉬백' || c === '상금/대체입금' || c.includes('특별찬조') || c === '직접입력') {
+        return { skip: true, totalRegular: 0, paidCount: 0, exemptCount: 0, unpaidMembers: [] };
+    }
+
+    const excludeRoles = ['준회원', '파트너', '비회원', '게스트', '신입', '신입회원', '휴면', '초청선수', '용병'];
+    const regularMembers = (members || []).filter(m => {
+        if (!m || !m.name) return false;
+        if (excludeRoles.includes(m.role)) return false;
+        if (m.joinDate && String(m.joinDate).slice(0, 4) > String(yearStr)) return false;
+        return true;
+    }).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+
+    const paidNames = new Set();
+    const exemptNames = new Set();
+    const isDues = (c === '월회비' || c === '년회비');
+
+    if (c.includes('[특별청구]')) {
+        const titleMatch = c.replace('[특별청구] ', '').trim();
+        const sd = (typeof specialDues !== 'undefined' ? specialDues : [])
+            .filter(x => x.title === titleMatch)
+            .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+        if (sd) {
+            (sd.paids || []).forEach(n => paidNames.add(String(n).trim()));
+            const targetList = (sd.targets && sd.targets.length > 0)
+                ? regularMembers.filter(m => sd.targets.includes(m.name))
+                : regularMembers;
+            const unpaid = targetList.filter(m => !paidNames.has(String(m.name).trim()));
+            return { skip: false, totalRegular: targetList.length, paidCount: targetList.length - unpaid.length, exemptCount: 0, unpaidMembers: unpaid };
+        }
+    }
+
+    (transactions || []).forEach(t => {
+        if (t.category !== 'income') return;
+        const txYear = String(t.date || '').slice(0, 4);
+        const tYear = t.targetYear ? String(t.targetYear) : txYear;
+        const matchesYear = (txYear === String(yearStr)) || (isDues && tYear === String(yearStr));
+        if (!matchesYear) return;
+
+        const tp = String(t.type || '').trim();
+        const nm = String(t.name || '').trim();
+        if (!nm || nm === '시스템' || nm === '비회원') return;
+
+        if (tp === c) {
+            paidNames.add(nm);
+        } else if (isDues && tp === '년회비') {
+            paidNames.add(nm);
+        } else if (isDues && tp.includes('면제')) {
+            exemptNames.add(nm);
+        }
+    });
+
+    if (isDues) {
+        regularMembers.forEach(m => {
+            if (m.role === '총무') exemptNames.add(String(m.name).trim());
+        });
+    }
+
+    const unpaidMembers = regularMembers.filter(m => {
+        const nm = String(m.name).trim();
+        return !paidNames.has(nm) && !exemptNames.has(nm);
+    });
+
+    return {
+        skip: false,
+        totalRegular: regularMembers.length,
+        paidCount: regularMembers.filter(m => paidNames.has(String(m.name).trim())).length,
+        exemptCount: regularMembers.filter(m => !paidNames.has(String(m.name).trim()) && exemptNames.has(String(m.name).trim())).length,
+        unpaidMembers
+    };
+};
+
+window.openReportUnpaidModal = (encodedCat, yearStr) => {
+    const catName = decodeURIComponent(encodedCat || '');
+    const modal = window.$('report-unpaid-modal');
+    const titleEl = window.$('report-unpaid-title');
+    const subEl = window.$('report-unpaid-subtitle');
+    const statsEl = window.$('report-unpaid-stats');
+    const listEl = window.$('report-unpaid-list');
+    if (!modal || !listEl) return;
+
+    const info = window._calcReportCategoryUnpaid(catName, yearStr);
+    window._lastReportUnpaidCtx = { catName, yearStr, info };
+
+    if (titleEl) titleEl.innerText = `${catName} · 미납 회원`;
+    if (subEl) subEl.innerText = `${yearStr}년 정회원 이상 기준 미납 ${info.unpaidMembers.length}명`;
+
+    if (statsEl) {
+        statsEl.innerHTML = [
+            `<span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200">대상 정회원 ${info.totalRegular}명</span>`,
+            `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">납부 ${info.paidCount}명</span>`,
+            info.exemptCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-zinc-500/15 text-slate-500 dark:text-zinc-400">면제 ${info.exemptCount}명</span>` : '',
+            `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">미납 ${info.unpaidMembers.length}명</span>`
+        ].filter(Boolean).join('');
+    }
+
+    if (info.unpaidMembers.length === 0) {
+        listEl.innerHTML = '<div class="py-8 text-center text-xs font-black text-emerald-600">대상 정회원 전원 납부 완료되었습니다!</div>';
+    } else {
+        listEl.innerHTML = info.unpaidMembers.map((m, i) => {
+            const avatar = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, 'w-8 h-8', 'text-[10px]') : '';
+            const roleBadge = (m.role && m.role !== '일반회원') ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-black">${window.escapeHtml(m.role)}</span>` : '';
+            const backNo = m.backNo ? `<span class="text-[10px] font-black text-slate-400">#${window.escapeHtml(String(m.backNo))}</span>` : '';
+            return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-200/80 dark:border-white/10">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-[10px] font-black text-slate-400 w-4 text-center shrink-0">${i + 1}</span>
+                    ${avatar}
+                    <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">${window.escapeHtml(m.name)}</span>
+                    ${roleBadge}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    ${backNo}
+                    <span class="text-[10px] font-black text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/40">미납</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) window.lucide.createIcons();
+};
+
+window.closeReportUnpaidModal = () => {
+    const modal = window.$('report-unpaid-modal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+};
+
+window.copyReportUnpaidList = () => {
+    const ctx = window._lastReportUnpaidCtx;
+    if (!ctx || !ctx.info) return;
+    const names = ctx.info.unpaidMembers.map(m => m.name).join(', ');
+    const txt = `[${ctx.yearStr}년 ${ctx.catName} 미납 안내]\n미납 인원 (${ctx.info.unpaidMembers.length}명): ${names || '없음'}`;
+    if (window.copyToClipboard) window.copyToClipboard(txt, '미납 회원 명단이 복사되었습니다.');
 };
 
 window.switchReportSegment = (seg = 'income') => {
