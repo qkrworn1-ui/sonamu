@@ -1608,7 +1608,8 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
         c === '유니폼비용(바람막이)' ||
         c === '대회참가비(시장기)' ||
         c === '대회참가비(협회장기)' ||
-        c === '대회참가비(의장기)';
+        c === '대회참가비(의장기)' ||
+        c.startsWith('[특별청구]');
     if (!isAllowedUnpaidCat) {
         return { skip: true, totalRegular: 0, paidCount: 0, exemptCount: 0, excludedMembers: [], unpaidMembers: [] };
     }
@@ -1839,6 +1840,13 @@ window.shareReportUnpaidList = async (encodedCat = null, yearStr = null) => {
 };
 
 window._inferCategoryUnitAmount = (catName, yearStr) => {
+    if (String(catName || '').startsWith('[특별청구]')) {
+        const titleMatch = String(catName).replace('[특별청구] ', '').trim();
+        const sd = (typeof specialDues !== 'undefined' ? specialDues : [])
+            .filter(x => x && x.title === titleMatch && (!x.date || String(x.date).slice(0, 4) === String(yearStr)))
+            .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+        if (sd && Number(sd.amount) > 0) return Number(sd.amount);
+    }
     const feeMap = (typeof reportCategoryFees !== 'undefined' && reportCategoryFees) ? reportCategoryFees : {};
     const feeKey = `${yearStr}|${catName}`;
     if (feeMap[feeKey] !== undefined && feeMap[feeKey] !== '' && Number(feeMap[feeKey]) >= 0) {
@@ -2039,10 +2047,31 @@ window._buildMemberAllUnpaidSummary = (yearStr) => {
                 if (tp) cats.add(tp);
             });
             Array.from(cats).forEach(catName => {
+                if (catName.startsWith('[특별청구]')) return;
                 const info = window._calcReportCategoryUnpaid(catName, yStr);
                 if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
                 const unitAmt = window._inferCategoryUnitAmount(catName, yStr);
                 info.unpaidMembers.forEach(m => addUnpaidItem(m, String(m.name || '').trim(), `${yearPrefix}${catName}`, unitAmt));
+            });
+
+            // 1-2. 해당 연도 진행 중인 특별청구(specialDues) 미납 합산 (마감된 청구 제외)
+            const excMap = (typeof reportExcludedUnpaid !== 'undefined' && reportExcludedUnpaid) ? reportExcludedUnpaid : {};
+            (typeof specialDues !== 'undefined' && Array.isArray(specialDues) ? specialDues : []).forEach(sd => {
+                if (!sd || sd.isClosed || !sd.title) return;
+                const sdYear = sd.date ? String(sd.date).slice(0, 4) : yStr;
+                if (sdYear !== yStr) return;
+                const catLabel = `[특별청구] ${sd.title}`;
+                const excSet = new Set(Array.isArray(excMap[`${yStr}|${catLabel}`]) ? excMap[`${yStr}|${catLabel}`].map(n => String(n).trim()) : []);
+                const paidSet = new Set((sd.paids || []).map(n => String(n).trim()));
+                const amt = Number(sd.amount) || 0;
+                (sd.targets || []).forEach(tName => {
+                    const nm = String(tName || '').trim();
+                    if (!nm || paidSet.has(nm) || excSet.has(nm)) return;
+                    const mObj = (members || []).find(x => String(x?.name || '').trim() === nm);
+                    if (mObj && window._isRegularDuesTarget && !window._isRegularDuesTarget(mObj)) return;
+                    if (!mObj) return;
+                    addUnpaidItem(mObj, nm, `${yearPrefix}${catLabel}`, amt);
+                });
             });
         }
 
