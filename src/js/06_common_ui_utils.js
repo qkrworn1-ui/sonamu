@@ -194,7 +194,7 @@ window.updateUI = () => {
                         for (let r of regs) await r.unregister();
                     } catch(e) {}
                 }
-                window.location.href = window.location.pathname + '?clear-cache=' + Date.now();
+                window.location.replace(window.location.pathname + (window.location.search && !window.location.search.includes('clear-cache') ? window.location.search : ''));
             }
         };
     }
