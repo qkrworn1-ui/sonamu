@@ -295,7 +295,7 @@ window._calcPastUnpaid = (memberName, joinDate) => {
 
 window.renderPaymentStatus = () => {
     window.setText('current-status-year-display', currentStatusYear+'년도');
-    const vm = window.getSortedMembers().filter(m => m.role!=='파트너' && m.role!=='준회원' && m.role!=='초청선수');
+    const vm = window.getSortedMembers().filter(m => window._isRegularDuesTarget ? window._isRegularDuesTarget(m) : (m.role!=='파트너' && m.role!=='준회원' && m.role!=='초청선수'));
     const grid = window.$('status-card-grid');
     const summary = window.$('status-summary-cards');
     if (!grid || !summary) return;

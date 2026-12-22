@@ -1566,6 +1566,21 @@ window.renderReport = () => {
     if(window.lucide) window.lucide.createIcons();
 };
 
+window._isRegularDuesTarget = (m) => {
+    if (!m || !m.name) return false;
+    if (m.isDeleted || m.deleted || m.deletedAt) return false;
+    const deletedList = (typeof deletedMembers !== 'undefined' && Array.isArray(deletedMembers)) ? deletedMembers : [];
+    if (deletedList.some(d => d && ((m.id && d.id === m.id) || String(d.name || '').trim() === String(m.name || '').trim()))) {
+        return false;
+    }
+    const role = String(m.role || '').trim();
+    const status = String(m.status || '').trim();
+    const excludeRoles = ['준회원', '파트너', '비회원', '게스트', '신입', '신입회원', '휴면', '초청선수', '용병', '임시', '가입대기', '가입대기자', '외부팀', '탈퇴', '제명', '삭제'];
+    if (excludeRoles.some(r => role === r || role.includes(r))) return false;
+    if (['탈퇴', '삭제', '휴면', '제명'].some(s => status.includes(s))) return false;
+    return true;
+};
+
 window._calcReportCategoryUnpaid = (catName, yearStr) => {
     const c = String(catName || '').trim();
     const isAllowedUnpaidCat =
@@ -1579,10 +1594,8 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
         return { skip: true, totalRegular: 0, paidCount: 0, exemptCount: 0, excludedMembers: [], unpaidMembers: [] };
     }
 
-    const excludeRoles = ['준회원', '파트너', '비회원', '게스트', '신입', '신입회원', '휴면', '초청선수', '용병'];
     const regularMembers = (members || []).filter(m => {
-        if (!m || !m.name) return false;
-        if (excludeRoles.includes(m.role)) return false;
+        if (!window._isRegularDuesTarget(m)) return false;
         if (m.joinDate && String(m.joinDate).slice(0, 4) > String(yearStr)) return false;
         return true;
     }).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
@@ -1909,10 +1922,9 @@ window._calcMemberMonthlyUnpaidForYear = (yearStr) => {
     const maxMonth = (yrNum < curYear) ? 12 : (yrNum === curYear ? curMonth : 0);
     if (maxMonth <= 0) return [];
 
-    const excludeRoles = ['총무', '준회원', '파트너', '비회원', '게스트', '신입', '신입회원', '휴면', '초청선수', '용병'];
     const targetMembers = (members || []).filter(m => {
-        if (!m || !m.name) return false;
-        if (excludeRoles.includes(m.role)) return false;
+        if (!window._isRegularDuesTarget(m)) return false;
+        if (String(m.role || '').trim() === '총무') return false;
         if (m.joinDate && String(m.joinDate).slice(0, 4) > yr) return false;
         return true;
     });
