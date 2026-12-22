@@ -1908,39 +1908,52 @@ window.shareAllReportUnpaid = async (yearStr) => {
         if (tp) cats.add(tp);
     });
 
-    const sections = [];
-    let grandTotal = 0;
+    const memberMap = {};
     Array.from(cats).forEach(catName => {
         const info = window._calcReportCategoryUnpaid(catName, yr);
         if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
         const unitAmt = window._inferCategoryUnitAmount(catName, yr);
-        const catUnpaidTotal = unitAmt * info.unpaidMembers.length;
-        grandTotal += catUnpaidTotal;
-
-        const names = info.unpaidMembers.map(m => m.name).join(', ');
-        const excCount = (info.excludedMembers || []).length;
-        const excNote = excCount > 0 ? ` (불참 제외 ${excCount}명)` : '';
-        const feeHeader = unitAmt > 0 ? ` (기본 ${unitAmt.toLocaleString()}원)` : '';
-        const amtSummary = unitAmt > 0 ? ` · 미납금액 ${catUnpaidTotal.toLocaleString()}원` : '';
-        sections.push(`${sections.length + 1}. ${catName}${feeHeader}\n   · 미납 ${info.unpaidMembers.length}명${amtSummary}${excNote}\n   ▶ ${names}`);
+        info.unpaidMembers.forEach(m => {
+            const nm = String(m.name || '').trim();
+            if (!nm) return;
+            if (!memberMap[nm]) memberMap[nm] = { name: nm, total: 0, items: [] };
+            memberMap[nm].items.push({ catName, amount: unitAmt });
+            memberMap[nm].total += unitAmt;
+        });
     });
 
-    if (sections.length === 0) {
+    const memberList = Object.values(memberMap).sort((a, b) => {
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.items.length !== a.items.length) return b.items.length - a.items.length;
+        return a.name.localeCompare(b.name, 'ko');
+    });
+
+    if (memberList.length === 0) {
         if (window.showToast) window.showToast('미납 인원이 있는 항목이 없습니다.');
         return;
     }
 
-    const totalHeader = grandTotal > 0 ? ` (총 미납합계 ${grandTotal.toLocaleString()}원)` : '';
-    const txt = `📢 [${yr}년 계정별 미납 전체 안내]${totalHeader}\n\n${sections.join('\n\n')}`;
+    const grandTotal = memberList.reduce((s, x) => s + x.total, 0);
+    const lines = memberList.map((row, idx) => {
+        const itemsText = row.items
+            .sort((a, b) => b.amount - a.amount || a.catName.localeCompare(b.catName, 'ko'))
+            .map(it => it.amount > 0 ? `${it.catName} ${it.amount.toLocaleString()}원` : it.catName)
+            .join(' · ');
+        const totalLabel = row.total > 0 ? `총 ${row.total.toLocaleString()}원` : `${row.items.length}건`;
+        return `${idx + 1}. ${row.name} — ${totalLabel}\n   └ ${itemsText}`;
+    });
+
+    const totalHeader = grandTotal > 0 ? ` · 총 미납합계 ${grandTotal.toLocaleString()}원` : '';
+    const txt = `📢 [${yr}년 회원별 미납 전체 안내] (${memberList.length}명${totalHeader})\n\n${lines.join('\n')}`;
     if (navigator.share) {
         try {
-            await navigator.share({ title: `${yr}년 계정별 미납 전체 안내`, text: txt });
+            await navigator.share({ title: `${yr}년 회원별 미납 전체 안내`, text: txt });
             return;
         } catch (err) {
             if (err && err.name === 'AbortError') return;
         }
     }
-    if (window.copyToClipboard) window.copyToClipboard(txt, '계정별 미납 금액 내역이 복사되었습니다.');
+    if (window.copyToClipboard) window.copyToClipboard(txt, '회원별 미납 내역이 복사되었습니다.');
 };
 
 window.switchReportSegment = (seg = 'income') => {
