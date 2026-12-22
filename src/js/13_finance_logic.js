@@ -1578,6 +1578,10 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
     const exemptNames = new Set();
     const isDues = (c === '월회비' || c === '년회비');
 
+    const excMap = (typeof reportExcludedUnpaid !== 'undefined' && reportExcludedUnpaid) ? reportExcludedUnpaid : {};
+    const excKey = `${yearStr}|${c}`;
+    const excludedSet = new Set(Array.isArray(excMap[excKey]) ? excMap[excKey].map(n => String(n).trim()) : []);
+
     if (c.includes('[특별청구]')) {
         const titleMatch = c.replace('[특별청구] ', '').trim();
         const sd = (typeof specialDues !== 'undefined' ? specialDues : [])
@@ -1588,8 +1592,9 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
             const targetList = (sd.targets && sd.targets.length > 0)
                 ? regularMembers.filter(m => sd.targets.includes(m.name))
                 : regularMembers;
-            const unpaid = targetList.filter(m => !paidNames.has(String(m.name).trim()));
-            return { skip: false, totalRegular: targetList.length, paidCount: targetList.length - unpaid.length, exemptCount: 0, unpaidMembers: unpaid };
+            const excludedMembers = targetList.filter(m => !paidNames.has(String(m.name).trim()) && excludedSet.has(String(m.name).trim()));
+            const unpaid = targetList.filter(m => !paidNames.has(String(m.name).trim()) && !excludedSet.has(String(m.name).trim()));
+            return { skip: false, totalRegular: targetList.length, paidCount: paidNames.size, exemptCount: 0, excludedMembers, unpaidMembers: unpaid };
         }
     }
 
@@ -1619,9 +1624,14 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
         });
     }
 
+    const excludedMembers = regularMembers.filter(m => {
+        const nm = String(m.name).trim();
+        return !paidNames.has(nm) && !exemptNames.has(nm) && excludedSet.has(nm);
+    });
+
     const unpaidMembers = regularMembers.filter(m => {
         const nm = String(m.name).trim();
-        return !paidNames.has(nm) && !exemptNames.has(nm);
+        return !paidNames.has(nm) && !exemptNames.has(nm) && !excludedSet.has(nm);
     });
 
     return {
@@ -1629,8 +1639,33 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
         totalRegular: regularMembers.length,
         paidCount: regularMembers.filter(m => paidNames.has(String(m.name).trim())).length,
         exemptCount: regularMembers.filter(m => !paidNames.has(String(m.name).trim()) && exemptNames.has(String(m.name).trim())).length,
+        excludedMembers,
         unpaidMembers
     };
+};
+
+window.toggleReportUnpaidExclude = async (encodedName, shouldExclude) => {
+    const ctx = window._lastReportUnpaidCtx;
+    if (!ctx || !window.isFinanceAdmin || !window.isFinanceAdmin()) return;
+    const mName = decodeURIComponent(encodedName || '').trim();
+    if (!mName) return;
+
+    if (typeof reportExcludedUnpaid === 'undefined' || !reportExcludedUnpaid) window.reportExcludedUnpaid = {};
+    const excKey = `${ctx.yearStr}|${ctx.catName}`;
+    const curList = Array.isArray(reportExcludedUnpaid[excKey]) ? [...reportExcludedUnpaid[excKey]] : [];
+
+    if (shouldExclude) {
+        if (!curList.includes(mName)) curList.push(mName);
+    } else {
+        const idx = curList.indexOf(mName);
+        if (idx !== -1) curList.splice(idx, 1);
+    }
+    reportExcludedUnpaid[excKey] = curList;
+
+    window.openReportUnpaidModal(encodeURIComponent(ctx.catName), ctx.yearStr);
+    if (window.renderReport) window.renderReport();
+    if (window.showToast) window.showToast(shouldExclude ? `${mName} 회원을 불참 제외했습니다.` : `${mName} 회원을 미납 목록에 복원했습니다.`);
+    await window.saveData('finance', true);
 };
 
 window.openReportUnpaidModal = (encodedCat, yearStr) => {
@@ -1644,26 +1679,33 @@ window.openReportUnpaidModal = (encodedCat, yearStr) => {
 
     const info = window._calcReportCategoryUnpaid(catName, yearStr);
     window._lastReportUnpaidCtx = { catName, yearStr, info };
+    const canEdit = (typeof window.isFinanceAdmin === 'function' && window.isFinanceAdmin());
+    const excCount = (info.excludedMembers || []).length;
 
     if (titleEl) titleEl.innerText = `${catName} · 미납 회원`;
-    if (subEl) subEl.innerText = `${yearStr}년 정회원 이상 기준 미납 ${info.unpaidMembers.length}명`;
+    if (subEl) subEl.innerText = `${yearStr}년 정회원 이상 기준 미납 ${info.unpaidMembers.length}명${excCount ? ` (불참 제외 ${excCount}명)` : ''}`;
 
     if (statsEl) {
         statsEl.innerHTML = [
             `<span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200">대상 정회원 ${info.totalRegular}명</span>`,
             `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">납부 ${info.paidCount}명</span>`,
             info.exemptCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-zinc-500/15 text-slate-500 dark:text-zinc-400">면제 ${info.exemptCount}명</span>` : '',
+            excCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">불참제외 ${excCount}명</span>` : '',
             `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">미납 ${info.unpaidMembers.length}명</span>`
         ].filter(Boolean).join('');
     }
 
+    let bodyHtml = '';
     if (info.unpaidMembers.length === 0) {
-        listEl.innerHTML = '<div class="py-8 text-center text-xs font-black text-emerald-600">대상 정회원 전원 납부 완료되었습니다!</div>';
+        bodyHtml += '<div class="py-6 text-center text-xs font-black text-emerald-600">대상 정회원 전원 납부(또는 불참 면제) 완료되었습니다!</div>';
     } else {
-        listEl.innerHTML = info.unpaidMembers.map((m, i) => {
+        bodyHtml += info.unpaidMembers.map((m, i) => {
             const avatar = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(m, 'w-8 h-8', 'text-[10px]') : '';
             const roleBadge = (m.role && m.role !== '일반회원') ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-black">${window.escapeHtml(m.role)}</span>` : '';
             const backNo = m.backNo ? `<span class="text-[10px] font-black text-slate-400">#${window.escapeHtml(String(m.backNo))}</span>` : '';
+            const excludeBtn = canEdit
+                ? `<button type="button" onclick="window.toggleReportUnpaidExclude('${encodeURIComponent(m.name)}', true)" class="text-[10px] font-black px-2 py-1 rounded-lg bg-slate-200/80 dark:bg-zinc-700 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-slate-700 dark:text-zinc-200 hover:text-amber-700 transition-colors">불참 제외</button>`
+                : `<span class="text-[10px] font-black text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/40">미납</span>`;
             return `
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-200/80 dark:border-white/10">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -1674,11 +1716,28 @@ window.openReportUnpaidModal = (encodedCat, yearStr) => {
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                     ${backNo}
-                    <span class="text-[10px] font-black text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/40">미납</span>
+                    ${excludeBtn}
                 </div>
             </div>`;
         }).join('');
     }
+
+    if (excCount > 0) {
+        bodyHtml += `
+        <div class="mt-4 pt-3 border-t border-slate-200 dark:border-white/10 space-y-2">
+            <div class="text-[11px] font-black text-amber-600 dark:text-amber-400">행사 불참 면제 (제외됨 ${excCount}명)</div>
+            <div class="flex flex-wrap gap-1.5">
+                ${info.excludedMembers.map(m => {
+                    const restoreBtn = canEdit
+                        ? `<button type="button" onclick="window.toggleReportUnpaidExclude('${encodeURIComponent(m.name)}', false)" title="미납 목록으로 복원" class="ml-1 text-amber-700 dark:text-amber-300 hover:text-rose-600 font-black">✕</button>`
+                        : '';
+                    return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50">${window.escapeHtml(m.name)}${restoreBtn}</span>`;
+                }).join('')}
+            </div>
+        </div>`;
+    }
+
+    listEl.innerHTML = bodyHtml;
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');

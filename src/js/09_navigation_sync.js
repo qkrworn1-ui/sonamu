@@ -474,9 +474,10 @@ window.startCloudSync = async () => {
                 specialDues=d.specialDues||[]; 
                 reportNotes=d.reportNotes||{}; 
                 reportAgendas=d.reportAgendas||{}; 
+                reportExcludedUnpaid=d.reportExcludedUnpaid||{};
                 window._syncPostProcess('finance', d, 'sonamu_cached_finance', transactions);
             } else { 
-                transactions=[]; deletedTransactions=[]; specialDues=[]; reportNotes={}; reportAgendas={}; dbSizes.finance=0; 
+                transactions=[]; deletedTransactions=[]; specialDues=[]; reportNotes={}; reportAgendas={}; reportExcludedUnpaid={}; dbSizes.finance=0; 
             } 
             checkInitComplete('finance'); 
             if(document.documentElement.classList.contains('app-loaded')) window.scheduleUpdateUI(); 
