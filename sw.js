@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sonamu-pwa-v245';
+const CACHE_NAME = 'sonamu-pwa-v246';
 const ASSETS = [
   './',
   './manifest.json'

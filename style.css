@@ -52,6 +52,17 @@
         .m-tab-hidden { display: none !important; }
         #login-overlay { filter: grayscale(100%); transition: filter 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
         #login-overlay.server-connected { filter: grayscale(0%); }
+        @keyframes heroKenBurns {
+            0% { transform: scale(1.02) translate3d(0%, 0%, 0); }
+            50% { transform: scale(1.09) translate3d(-1.5%, -1%, 0); }
+            100% { transform: scale(1.14) translate3d(1.5%, 0.5%, 0); }
+        }
+        @keyframes stadiumSpotlight {
+            0% { opacity: 0.25; transform: translate3d(-8%, -4%, 0) scale(1); }
+            100% { opacity: 0.55; transform: translate3d(8%, 4%, 0) scale(1.12); }
+        }
+        .hero-motion-bg { animation: heroKenBurns 14s ease-in-out infinite alternate; will-change: transform; }
+        .hero-spotlight-glow { background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.28), rgba(56, 189, 248, 0.16) 45%, transparent 72%); animation: stadiumSpotlight 6s ease-in-out infinite alternate; pointer-events: none; }
         body.is-partner nav button:not(#tab-teams):not(#tab-vote) { display: none !important; }
         
         /* 파트너/준회원 대시보드 레이아웃 최적화 (재정 카드 은닉 시 다음 운동 카드 전폭 확장) */
