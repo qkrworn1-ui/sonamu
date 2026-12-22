@@ -1561,7 +1561,13 @@ window.renderReport = () => {
 
 window._calcReportCategoryUnpaid = (catName, yearStr) => {
     const c = String(catName || '').trim();
-    if (!c || c === '은행이자및캐쉬백' || c === '상금/대체입금' || c.includes('특별찬조') || c === '직접입력' || c === '월회비' || c === '년회비') {
+    const isAllowedUnpaidCat =
+        c.startsWith('야유회비') ||
+        c === '송년회비' ||
+        c === '대회참가비(시장기)' ||
+        c === '대회참가비(협회장기)' ||
+        c === '대회참가비(의장기)';
+    if (!isAllowedUnpaidCat) {
         return { skip: true, totalRegular: 0, paidCount: 0, exemptCount: 0, excludedMembers: [], unpaidMembers: [] };
     }
 
