@@ -283,6 +283,10 @@ window.showGoogleStorageGuidanceModal = (rawError = null) => {
 // [공통 처리] 구글 사용자 계정 검증 및 매칭 로직 (팝업/리다이렉트 공통)
 window.processGoogleUserLogin = async (gUser) => {
     if (!gUser) throw new Error("사용자 정보를 불러올 수 없습니다.");
+    try {
+        if (gUser.email) localStorage.setItem('sonamu_last_google_email', gUser.email);
+        if (window.updateGoogleAccountSwitchLink) window.updateGoogleAccountSwitchLink();
+    } catch(e) {}
 
     // 회원 목록 로드 대기 (최대 3초)
     if (!members || members.length === 0) {
@@ -409,12 +413,44 @@ window.checkGoogleRedirectResult = async () => {
     }
 };
 
-window.handleGoogleLogin = async () => {
+window._getSavedGoogleEmail = () => {
+    try { return localStorage.getItem('sonamu_last_google_email') || ''; } catch(e) { return ''; }
+};
+
+window.updateGoogleAccountSwitchLink = () => {
+    const wrap = document.getElementById('google-switch-account-wrap');
+    const lbl = document.getElementById('google-last-email-label');
+    if (!wrap) return;
+    const savedEmail = window._getSavedGoogleEmail();
+    if (savedEmail) {
+        if (lbl) lbl.innerText = savedEmail;
+        wrap.classList.remove('hidden');
+    } else {
+        wrap.classList.add('hidden');
+    }
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.updateGoogleAccountSwitchLink);
+else setTimeout(window.updateGoogleAccountSwitchLink, 0);
+
+window.handleGoogleLogin = async (forceSelect = false) => {
     // 0. 서버 연결 전 비활성화 가드
     const googleBtn = document.getElementById('btn-google-login');
     if (googleBtn && googleBtn.disabled) {
         window.switchLoginTab('pw', false);
         return window.showAlert("서버 연결 중이거나 오프라인 상태입니다.\n아이디/비밀번호 로그인으로 전환합니다.", "연결 확인");
+    }
+
+    // 0-1. 기존 Firebase Auth 세션이 유지되어 있고 연동 회원이면 계정 선택 팝업 없이 즉시 로그인
+    if (!forceSelect && typeof firebase !== 'undefined' && firebase.auth) {
+        const curGUser = firebase.auth().currentUser;
+        if (curGUser && (members || []).some(m => m.googleUid === curGUser.uid)) {
+            try {
+                await window.processGoogleUserLogin(curGUser);
+                return;
+            } catch (e) {
+                console.warn("Silent currentUser login fallback:", e);
+            }
+        }
     }
 
     // 1. 카카오톡 인앱 브라우저 체크 (구글 OAuth 차단 사전 방어)
@@ -437,7 +473,8 @@ window.handleGoogleLogin = async () => {
         try {
             // [최우선 & 단독 사용] 제3자 쿠키/iframe 제약 없는 구글 최신 공식 GIS 인증 실행
             // (동기 호출로 iOS Safari / Chrome 모바일 팝업 차단 원천 방지)
-            window.gisTokenClient.requestAccessToken({ prompt: 'select_account' });
+            const savedEmail = !forceSelect ? window._getSavedGoogleEmail() : '';
+            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: '', hint: savedEmail } : { prompt: 'select_account' });
             return;
         } catch (gisErr) {
             console.error("GIS request error:", gisErr);
@@ -476,7 +513,8 @@ window.handleGoogleLogin = async () => {
 
     if (ready && window.gisTokenClient) {
         try {
-            window.gisTokenClient.requestAccessToken({ prompt: 'select_account' });
+            const savedEmail = !forceSelect ? window._getSavedGoogleEmail() : '';
+            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: '', hint: savedEmail } : { prompt: 'select_account' });
             return;
         } catch (gisErr) {
             console.error("GIS request error after wait:", gisErr);
