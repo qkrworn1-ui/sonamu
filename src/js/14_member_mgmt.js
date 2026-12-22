@@ -564,8 +564,44 @@ window.selectSuggestedBackNo = (num) => {
     if (window.showToast) window.showToast(`등번호 ${num}번이 입력되었습니다.`);
 };
 
+window.switchMemberFormTab = (tab = 'basic') => {
+    const map = {
+        basic: [
+            window.$('m-photo-preview-wrap')?.closest('.flex.items-center.gap-4'),
+            window.$('m-name')?.closest('.col-span-1'),
+            window.$('m-phone')?.closest('.col-span-2'),
+            window.$('m-birth')?.closest('.col-span-2'),
+            window.$('m-address')?.closest('.col-span-2')
+        ],
+        gear: [
+            window.$('m-position')?.closest('.col-span-2'),
+            window.$('m-backno-suggest-wrap'),
+            window.$('m-jokguAssocMember')?.closest('.col-span-2')
+        ],
+        acct: [
+            window.$('m-role')?.closest('.col-span-1'),
+            window.$('m-loginId')?.closest('.col-span-1'),
+            window.$('m-loginPw')?.closest('.col-span-1'),
+            window.$('m-google-link-container'),
+            window.$('m-score-container'),
+            window.$('m-bonus-container')
+        ]
+    };
+    Object.keys(map).forEach(k => {
+        const show = (k === tab);
+        map[k].forEach(el => { if (el) el.classList.toggle('m-tab-hidden', !show); });
+        const btn = window.$('m-tab-btn-' + k);
+        if (btn) {
+            btn.className = show
+                ? 'py-2 rounded-xl text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 shadow-sm'
+                : 'py-2 rounded-xl text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white bg-white/70 dark:bg-zinc-800/60';
+        }
+    });
+};
+
 window.showAdminForm = () => { 
     window.resetMemberForm(); 
+    if (window.switchMemberFormTab) window.switchMemberFormTab('basic');
     window.setText('member-form-title', '신규 회원 가입');
     window.$('btn-member-submit').innerText = '신규 가입 완료';
     window.renderBackNoSuggestions();
@@ -659,6 +695,7 @@ window.editMember = id => {
     
     window.setText('member-form-title', '회원 정보 수정');
     window.$('btn-member-submit').innerText = '정보 수정 완료';
+    if (window.switchMemberFormTab) window.switchMemberFormTab('basic');
 
     const gCont = window.$('m-google-link-container');
     const gText = window.$('m-google-email-text');

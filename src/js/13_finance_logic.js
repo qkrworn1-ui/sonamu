@@ -1041,10 +1041,23 @@ window.renderReport = () => {
         }
     }).sort((a, b) => a.joinDate.localeCompare(b.joinDate));
 
-    let ih = '';
+    let ih = `
+        <div class="print:hidden mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-slate-50 dark:bg-zinc-800/80 p-2.5 rounded-xl border border-slate-200/80 dark:border-white/10"><span class="text-[10px] font-black text-slate-400 block">${isYearly?'전년':'전월'} 이월</span><span class="text-sm font-black text-slate-800 dark:text-white">${pBal.toLocaleString()}원</span></div>
+            <div class="bg-blue-50/80 dark:bg-blue-950/30 p-2.5 rounded-xl border border-blue-200/70 dark:border-blue-800/40"><span class="text-[10px] font-black text-blue-500 block">${isYearly?'당해':'당월'} 수입</span><span class="text-sm font-black text-blue-600 dark:text-blue-400">+${ci.toLocaleString()}원</span></div>
+            <div class="bg-rose-50/80 dark:bg-rose-950/30 p-2.5 rounded-xl border border-rose-200/70 dark:border-rose-800/40"><span class="text-[10px] font-black text-rose-500 block">${isYearly?'당해':'당월'} 지출</span><span class="text-sm font-black text-rose-600 dark:text-rose-400">-${ce.toLocaleString()}원</span></div>
+            <div class="bg-neutral-900 dark:bg-red-600/90 p-2.5 rounded-xl text-white"><span class="text-[10px] font-black text-white/75 block">현재 잔액</span><span class="text-sm font-black">${cBal.toLocaleString()}원</span></div>
+        </div>
+        <div id="report-seg-tabs" class="print:hidden mb-4 grid grid-cols-4 gap-1 bg-slate-100 dark:bg-zinc-800/90 p-1 rounded-xl border border-slate-200/80 dark:border-white/10">
+            <button type="button" data-rseg="income" onclick="window.switchReportSegment('income')" class="py-2 rounded-lg text-[11px] sm:text-xs font-black transition-all">수입 내역</button>
+            <button type="button" data-rseg="expense" onclick="window.switchReportSegment('expense')" class="py-2 rounded-lg text-[11px] sm:text-xs font-black transition-all">지출 내역</button>
+            <button type="button" data-rseg="summary" onclick="window.switchReportSegment('summary')" class="py-2 rounded-lg text-[11px] sm:text-xs font-black transition-all">참석·안건</button>
+            <button type="button" data-rseg="all" onclick="window.switchReportSegment('all')" class="py-2 rounded-lg text-[11px] sm:text-xs font-black transition-all">전체 보기</button>
+        </div>
+    `;
     
     if (newMembers.length > 0) {
-        ih += `<div class="mb-6 md:mb-8 bg-emerald-50 p-4 md:p-5 rounded-[1.5rem] border border-emerald-200 shadow-sm print:border-none print:shadow-none print:p-0">
+        ih += `<div data-report-seg="summary" class="print:block mb-6 md:mb-8 bg-emerald-50 p-4 md:p-5 rounded-[1.5rem] border border-emerald-200 shadow-sm print:border-none print:shadow-none print:p-0">
             <h3 class="text-sm md:text-base font-black text-emerald-800 mb-3 flex items-center gap-2">
                 <div class="bg-emerald-100 p-1.5 rounded-lg print:hidden"><i data-lucide="user-plus" class="w-4 h-4 text-emerald-600"></i></div>
                 ${isYearly?'당해':'당월'} 신규 가입 회원 <span class="text-[10px] bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-full ml-1 print:border print:border-emerald-300">${newMembers.length}명</span>
@@ -1059,7 +1072,7 @@ window.renderReport = () => {
         ih += `</div></div>`;
     }
 
-    ih += `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8"><div class="space-y-3 md:space-y-4">
+    ih += `<div id="report-ledger-grid" class="grid grid-cols-1 gap-6 md:gap-8 print:grid-cols-2"><div data-report-seg="income" class="print:block space-y-3 md:space-y-4">
         <div class="flex items-center justify-between border-b-2 border-blue-200 pb-2">
             <h3 class="text-base md:text-lg font-black text-blue-800 flex items-center gap-2"><div class="bg-blue-100 p-1.5 rounded-lg"><i data-lucide="arrow-down-circle" class="w-4 h-4"></i></div> ${isYearly?'당해':'당월'} 수입 내역</h3>
             ${isYearly ? `<button type="button" onclick="window.toggleAllYearlyRows('inc')" class="print:hidden text-[10px] md:text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1 transition-all"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i> <span id="txt-toggle-all-inc">세부내역 전체 펼치기</span></button>` : ''}
@@ -1277,7 +1290,7 @@ window.renderReport = () => {
     
     ih+=`<tr class="bg-blue-50 border-t-2 border-blue-200"><td colspan="2" class="p-2 sm:p-3 text-center font-black text-blue-900">${isYearly?'당해':'당월'} 수입 합계</td><td class="p-2 sm:p-3 text-right font-black text-blue-700 text-sm sm:text-base whitespace-nowrap">${ci.toLocaleString()}</td></tr></tbody></table></div></div>`;
 
-    ih += `<div class="space-y-3 md:space-y-4">
+    ih += `<div data-report-seg="expense" class="print:block space-y-3 md:space-y-4">
         <div class="flex items-center justify-between border-b-2 border-red-200 pb-2">
             <h3 class="text-base md:text-lg font-black text-red-800 flex items-center gap-2"><div class="bg-red-100 p-1.5 rounded-lg"><i data-lucide="arrow-up-circle" class="w-4 h-4"></i></div> ${isYearly?'당해':'당월'} 지출 내역</h3>
             ${isYearly ? `<button type="button" onclick="window.toggleAllYearlyRows('exp')" class="print:hidden text-[10px] md:text-xs bg-red-50 hover:bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-lg border border-red-200 flex items-center gap-1 transition-all"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i> <span id="txt-toggle-all-exp">세부내역 전체 펼치기</span></button>` : ''}
@@ -1427,7 +1440,7 @@ window.renderReport = () => {
     
     ih+=`<tr class="bg-red-50 border-t-2 border-red-200"><td colspan="2" class="p-2 sm:p-3 text-center font-black text-red-900">${isYearly?'당해':'당월'} 지출 합계</td><td class="p-2 sm:p-3 text-right font-black text-red-700 text-sm sm:text-base whitespace-nowrap">${ce.toLocaleString()}</td></tr></tbody></table></div></div></div>`;
     
-    ih += `<div class="mt-8 md:mt-10 bg-slate-50 p-5 md:p-6 rounded-[2rem] border-2 border-slate-200 shadow-inner">
+    ih += `<div data-report-seg="summary" class="print:block mt-8 md:mt-10 bg-slate-50 p-5 md:p-6 rounded-[2rem] border-2 border-slate-200 shadow-inner">
         <h3 class="text-lg md:text-xl font-black text-slate-800 mb-4 md:mb-5 flex items-center gap-2"><div class="bg-slate-200 p-2 rounded-xl"><i data-lucide="calculator" class="w-4 h-4 md:w-5 md:h-5 text-slate-600"></i></div> 결산 요약 (통장 잔고)</h3>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 text-xs md:text-sm">
             <div class="bg-white p-3 md:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between"><span class="text-slate-500 font-black mb-1 md:mb-2 text-[10px] md:text-xs">${isYearly?'전년':'전월'} 이월금</span><span class="text-base md:text-lg font-black text-slate-800 text-right whitespace-nowrap">${pBal.toLocaleString()}원</span></div>
@@ -1467,7 +1480,7 @@ window.renderReport = () => {
         </div>`
         : `<div class="text-center py-4 text-xs font-bold text-slate-400">해당 기간 참석 기록이 없습니다.</div>`;
 
-    ih += `<div class="mt-6 md:mt-8 bg-slate-50 p-4 md:p-5 rounded-[1.5rem] border border-slate-200 shadow-sm print:border-slate-300 print:shadow-none">
+    ih += `<div data-report-seg="summary" class="print:block mt-6 md:mt-8 bg-slate-50 p-4 md:p-5 rounded-[1.5rem] border border-slate-200 shadow-sm print:border-slate-300 print:shadow-none">
         <h3 class="text-sm md:text-base font-black text-slate-800 mb-3 flex items-center gap-2">
             <div class="bg-amber-100 p-1.5 rounded-lg print:hidden"><i data-lucide="award" class="w-4 h-4 text-amber-600"></i></div>
             ${isYearly?'당해':'당월'} 운동 · 행사 우수 참석자 <span class="text-[10px] bg-neutral-900 text-white px-2 py-0.5 rounded-full ml-1">TOP 5</span>
@@ -1475,7 +1488,7 @@ window.renderReport = () => {
         ${topAttendeesHtml}
     </div>`;
 
-    ih += `<div class="mt-6 md:mt-8 bg-white p-5 rounded-[1.5rem] border border-slate-200 shadow-sm print:border-none print:shadow-none print:p-0 print:mt-6">
+    ih += `<div data-report-seg="summary" class="print:block mt-6 md:mt-8 bg-white p-5 rounded-[1.5rem] border border-slate-200 shadow-sm print:border-none print:shadow-none print:p-0 print:mt-6">
         <div class="flex justify-between items-center mb-3 print:mb-2">
             <h3 class="text-sm md:text-base font-black text-slate-800 flex items-center gap-2"><div class="bg-slate-100 p-1.5 rounded-lg print:hidden"><i data-lucide="edit-3" class="w-4 h-4 text-slate-600"></i></div> 결산 비고 및 전달사항</h3>
             <button class="print:hidden text-[10px] md:text-xs bg-slate-800 text-white px-4 py-2 rounded-lg font-black shadow-sm btn-touch flex items-center gap-1" onclick="window.saveReportNote('${targetPeriod}')"><i data-lucide="save" class="w-3 h-3"></i> 메모 저장</button>
@@ -1504,7 +1517,7 @@ window.renderReport = () => {
     
     ih += `</div>`;
 
-    ih += `<div class="mt-6 md:mt-8 bg-white p-5 rounded-[1.5rem] border border-amber-200/80 shadow-sm print:border-none print:shadow-none print:p-0 print:mt-6">
+    ih += `<div data-report-seg="summary" class="print:block mt-6 md:mt-8 bg-white p-5 rounded-[1.5rem] border border-amber-200/80 shadow-sm print:border-none print:shadow-none print:p-0 print:mt-6">
         <div class="flex justify-between items-center mb-3 print:mb-2">
             <h3 class="text-sm md:text-base font-black text-amber-900 flex items-center gap-2"><div class="bg-amber-100 p-1.5 rounded-lg print:hidden"><i data-lucide="clipboard-list" class="w-4 h-4 text-amber-700"></i></div> ${isYearly?'당해':'당월'} 중요안건</h3>
             <button class="print:hidden text-[10px] md:text-xs bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg font-black shadow-sm btn-touch flex items-center gap-1" onclick="window.saveReportAgenda('${targetPeriod}')"><i data-lucide="save" class="w-3 h-3"></i> 안건 저장</button>
@@ -1535,7 +1548,27 @@ window.renderReport = () => {
     ih += `</div>`;
 
     rb.innerHTML = ih;
+    if (window.switchReportSegment) window.switchReportSegment(window._currentReportSeg || 'income');
     if(window.lucide) window.lucide.createIcons();
+};
+
+window.switchReportSegment = (seg = 'income') => {
+    window._currentReportSeg = seg;
+    const grid = window.$('report-ledger-grid');
+    if (grid) {
+        grid.classList.toggle('lg:grid-cols-2', seg === 'all');
+    }
+    document.querySelectorAll('[data-report-seg]').forEach(el => {
+        const type = el.getAttribute('data-report-seg');
+        const show = (seg === 'all' || type === seg);
+        el.classList.toggle('hidden', !show);
+    });
+    document.querySelectorAll('#report-seg-tabs button[data-rseg]').forEach(btn => {
+        const active = btn.getAttribute('data-rseg') === seg;
+        btn.className = active
+            ? 'py-2 rounded-lg text-[11px] sm:text-xs font-black transition-all bg-neutral-900 text-white dark:bg-red-600 shadow-sm'
+            : 'py-2 rounded-lg text-[11px] sm:text-xs font-black transition-all text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white';
+    });
 };
 
 window.toggleYearlyRow = (rowId) => {

@@ -27,6 +27,16 @@ const accountSubGroups = {
     '유니폼비용': ['하계유니폼', '동계유니폼', '바람막이']
 };
 
+window.quickSelectFinancePreset = (type, accountValue) => {
+    const dateEl = window.$(type + '-date');
+    if (dateEl && !dateEl.value && typeof window.setRelativeDate === 'function') {
+        window.setRelativeDate(type + '-date', 0);
+    }
+    if (typeof window.selectAccount === 'function') {
+        window.selectAccount(type, accountValue);
+    }
+};
+
 window.openAccountSelectModal = (type) => {
     const m = window.$('account-select-modal');
     if(m) { m.classList.remove('hidden'); m.classList.add('flex'); setTimeout(() => m.classList.add('opacity-100'), 10); }

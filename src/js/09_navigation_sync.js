@@ -55,6 +55,7 @@ window.openMyProfile = () => {
     window.$('m-current-mileage-display')?.classList.add('hidden');
     window.$('m-bonus-mileage-display')?.classList.add('hidden');
     if (window.renderBackNoSuggestions) window.renderBackNoSuggestions();
+    if (window.switchMemberFormTab) window.switchMemberFormTab('basic');
 
     const modal = window.$('member-form-container');
     modal.classList.replace('hidden', 'flex');
