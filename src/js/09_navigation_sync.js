@@ -176,6 +176,8 @@ window.startCloudSync = async () => {
     resetUnsubs();
 
     const sUI = (t) => {
+        const loginOv = window.$('login-overlay');
+        if (loginOv) loginOv.classList.toggle('server-connected', t === 'success');
         const l=window.$('login-sync-status'), logo=window.$('login-logo-container'), mLogo=window.$('main-logo-container'), btn=window.$('btn-login');
         let icon='', text='', classes='status-badge inline-flex items-center rounded-full font-black shadow-lg backdrop-blur-xl border transition-all duration-700';
         let logoClasses='w-32 h-32 bg-white/5 rounded-full flex items-center justify-center border shadow-2xl relative overflow-hidden group transition-all duration-700';

@@ -50,6 +50,8 @@
         body:not(.is-admin) .admin-only, body:not(.is-team-admin) .team-admin-only, body:not(.is-master) .master-only, body:not(.is-finance-admin) .finance-admin-only, body:not(.is-expense-admin) .expense-admin-only, body:not(.is-notice-admin) .notice-admin-only { display: none !important; }
         body.is-monitor .monitor-hidden, body.is-partner .partner-hidden, body.is-temp .temp-hidden { display: none !important; }
         .m-tab-hidden { display: none !important; }
+        #login-overlay { filter: grayscale(100%); transition: filter 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+        #login-overlay.server-connected { filter: grayscale(0%); }
         body.is-partner nav button:not(#tab-teams):not(#tab-vote) { display: none !important; }
         
         /* 파트너/준회원 대시보드 레이아웃 최적화 (재정 카드 은닉 시 다음 운동 카드 전폭 확장) */
