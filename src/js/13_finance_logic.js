@@ -1075,7 +1075,7 @@ window.renderReport = () => {
     ih += `<div id="report-ledger-grid" class="grid grid-cols-1 gap-6 md:gap-8 print:grid-cols-2"><div data-report-seg="income" class="print:block space-y-3 md:space-y-4">
         <div class="flex items-center justify-between border-b-2 border-blue-200 pb-2">
             <h3 class="text-base md:text-lg font-black text-blue-800 flex items-center gap-2"><div class="bg-blue-100 p-1.5 rounded-lg"><i data-lucide="arrow-down-circle" class="w-4 h-4"></i></div> ${isYearly?'당해':'당월'} 수입 내역</h3>
-            ${isYearly ? `<button type="button" onclick="window.toggleAllYearlyRows('inc')" class="print:hidden text-[10px] md:text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1 transition-all"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i> <span id="txt-toggle-all-inc">세부내역 전체 펼치기</span></button>` : ''}
+            ${isYearly ? `<div class="print:hidden flex items-center gap-1.5 flex-wrap"><button type="button" onclick="window.shareAllReportUnpaid('${targetPeriod}')" class="text-[10px] md:text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black px-2.5 py-1 rounded-lg border border-indigo-200 flex items-center gap-1 transition-all"><i data-lucide="share-2" class="w-3.5 h-3.5"></i><span>미납 전체 공유</span></button><button type="button" onclick="window.toggleAllYearlyRows('inc')" class="text-[10px] md:text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1 transition-all"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i> <span id="txt-toggle-all-inc">세부내역 전체 펼치기</span></button></div>` : ''}
         </div>
         <div class="overflow-x-auto nav-scroll"><table class="w-full text-[11px] sm:text-xs border border-slate-200 shadow-sm min-w-[280px]"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-2 sm:p-2.5 border-b font-black whitespace-nowrap">${isYearly?'순번':'일자'}</th><th class="p-2 sm:p-2.5 border-b font-black text-left">${isYearly?'항목 (터치 시 세부내역)':'내역'}</th><th class="p-2 sm:p-2.5 border-b font-black text-right whitespace-nowrap">금액</th></tr></thead><tbody class="divide-y divide-slate-100">`;
     
@@ -1794,6 +1794,43 @@ window.shareReportUnpaidList = async (encodedCat = null, yearStr = null) => {
         }
     }
     if (window.copyToClipboard) window.copyToClipboard(txt, '미납 회원 명단이 복사되었습니다.');
+};
+
+window.shareAllReportUnpaid = async (yearStr) => {
+    const yr = String(yearStr || window.$('report-year')?.value || window.getTodayString().slice(0, 4));
+    const cats = new Set();
+    (transactions || []).forEach(t => {
+        if (t.category !== 'income') return;
+        if (String(t.date || '').slice(0, 4) !== yr) return;
+        const tp = String(t.type || '').trim();
+        if (tp) cats.add(tp);
+    });
+
+    const sections = [];
+    Array.from(cats).forEach(catName => {
+        const info = window._calcReportCategoryUnpaid(catName, yr);
+        if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
+        const names = info.unpaidMembers.map(m => m.name).join(', ');
+        const excCount = (info.excludedMembers || []).length;
+        const excNote = excCount > 0 ? ` (불참 제외 ${excCount}명)` : '';
+        sections.push(`${sections.length + 1}. ${catName} — 미납 ${info.unpaidMembers.length}명${excNote}\n▶ ${names}`);
+    });
+
+    if (sections.length === 0) {
+        if (window.showToast) window.showToast('미납 인원이 있는 항목이 없습니다.');
+        return;
+    }
+
+    const txt = `📢 [${yr}년 미납 인원 전체 안내]\n\n${sections.join('\n\n')}`;
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: `${yr}년 미납 인원 전체 안내`, text: txt });
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+    }
+    if (window.copyToClipboard) window.copyToClipboard(txt, '전체 미납 회원 명단이 복사되었습니다.');
 };
 
 window.switchReportSegment = (seg = 'income') => {
