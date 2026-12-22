@@ -308,6 +308,15 @@ window.startCloudSync = async () => {
                 if (sessionStorage.getItem('sonamu_user_role')) {
                     document.documentElement.classList.add('app-loaded');
                     window.checkAndRouteFromUrl();
+                } else if (localStorage.getItem('sonamu_google_auto_login') === '1' && localStorage.getItem('sonamu_last_google_uid')) {
+                    // [신뢰 기기 자동 로그인] 최초 1회 구글 인증된 기기면 회원 명부의 googleUid 연동 검증 후 자동 진입
+                    const savedGoogleUid = localStorage.getItem('sonamu_last_google_uid');
+                    const verifiedMember = (members || []).find(m => m && m.googleUid === savedGoogleUid);
+                    if (verifiedMember) {
+                        window.finalizeMemberLogin(verifiedMember, true);
+                    } else {
+                        try { localStorage.removeItem('sonamu_google_auto_login'); } catch(e) {}
+                    }
                 } else if (localStorage.getItem('sonamu_rem') === '1') {
                     // [자동 복원 지원] localStorage에 세션 정보가 있으면 안전하게 세션 복원 후 라우팅
                     const cachedUid = localStorage.getItem('sonamu_user_id');

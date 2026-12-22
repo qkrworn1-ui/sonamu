@@ -514,6 +514,7 @@ window.handleLogin = async () => {
 window.logout = () => { 
     try {
         const currentTheme = localStorage.getItem('sonamu_theme') || (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        const wasGoogleAuto = localStorage.getItem('sonamu_google_auto_login') === '1';
         sessionStorage.clear(); 
         localStorage.removeItem('sonamu_rem');
         localStorage.removeItem('sonamu_id');
@@ -523,6 +524,9 @@ window.logout = () => {
         localStorage.removeItem('sonamu_user_role');
         localStorage.removeItem('sonamu_fail');
         localStorage.removeItem('sonamu_lock');
+        if (wasGoogleAuto) {
+            localStorage.setItem('sonamu_google_auto_login', 'paused');
+        }
         // [테마 영속화] 로그아웃 후에도 사용자가 선택한 테마 완벽 보존
         if (currentTheme) {
             localStorage.setItem('sonamu_theme', currentTheme);
@@ -1108,8 +1112,16 @@ window.finalizeMemberLogin = (m, isGoogle = false) => {
         localStorage.setItem('sonamu_preferred_login_tab', isGoogle ? 'google' : 'pw');
     } catch(e) {}
 
-    const rem = isGoogle ? true : !!window.$('login-remember')?.checked;
+    const autoGoogleChk = window.$('google-auto-login-chk');
+    const keepGoogleAuto = isGoogle && (!autoGoogleChk || autoGoogleChk.checked);
+    const rem = isGoogle ? keepGoogleAuto : !!window.$('login-remember')?.checked;
     try {
+        if (isGoogle) {
+            localStorage.setItem('sonamu_google_auto_login', keepGoogleAuto ? '1' : '0');
+            if (m.googleUid) localStorage.setItem('sonamu_last_google_uid', m.googleUid);
+            if (m.googleEmail) localStorage.setItem('sonamu_last_google_email', m.googleEmail);
+            if (m.name) localStorage.setItem('sonamu_last_google_name', m.name);
+        }
         if(rem) {
             localStorage.setItem('sonamu_rem', '1');
             localStorage.setItem('sonamu_user_id', m.id);

@@ -344,6 +344,7 @@ window.processGoogleUserLogin = async (gUser) => {
     if (!gUser) throw new Error("사용자 정보를 불러올 수 없습니다.");
     try {
         if (gUser.email) localStorage.setItem('sonamu_last_google_email', gUser.email);
+        if (gUser.uid) localStorage.setItem('sonamu_last_google_uid', gUser.uid);
         if (window.updateGoogleAccountSwitchLink) window.updateGoogleAccountSwitchLink();
     } catch(e) {}
 
@@ -481,8 +482,12 @@ window.updateGoogleAccountSwitchLink = () => {
     const lbl = document.getElementById('google-last-email-label');
     const btnText = document.querySelector('#btn-google-login .btn-google-text');
     const savedEmail = window._getSavedGoogleEmail();
+    let savedName = '';
+    try { savedName = localStorage.getItem('sonamu_last_google_name') || ''; } catch(e) {}
     if (btnText) {
-        btnText.innerText = savedEmail ? `인증된 계정으로 바로 로그인` : `Google 계정으로 로그인하기`;
+        btnText.innerText = savedEmail
+            ? (savedName ? `${savedName}님 바로 로그인` : `인증된 계정으로 바로 로그인`)
+            : `Google 계정으로 로그인하기`;
     }
     if (!wrap) return;
     if (savedEmail) {
