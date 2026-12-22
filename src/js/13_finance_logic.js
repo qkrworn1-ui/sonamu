@@ -1159,8 +1159,11 @@ window.renderReport = () => {
                 const itemsCount = catCounts[c] || 0;
                 const unpaidInfo = window._calcReportCategoryUnpaid ? window._calcReportCategoryUnpaid(c, targetPeriod) : { skip: true };
                 const unitFee = (!unpaidInfo.skip && window._inferCategoryUnitAmount) ? window._inferCategoryUnitAmount(c, targetPeriod) : 0;
-                const feeTagHtml = (!unpaidInfo.skip && unitFee > 0)
-                    ? `<span class="print:hidden text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded-md">인당 ${unitFee.toLocaleString()}원</span>`
+                const feeLabel = unitFee > 0 ? `기본 ${unitFee.toLocaleString()}원` : '기본금 입력';
+                const feeTagHtml = !unpaidInfo.skip
+                    ? (window.isFinanceAdmin && window.isFinanceAdmin()
+                        ? `<button type="button" onclick="event.stopPropagation(); window.openReportFeeModal('${targetPeriod}', '${encodeURIComponent(c)}')" title="기본 참가비 수정" class="print:hidden text-[10px] font-black bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-md transition-colors">${feeLabel}</button>`
+                        : (unitFee > 0 ? `<span class="print:hidden text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded-md">${feeLabel}</span>` : ''))
                     : '';
                 const unpaidBtnHtml = unpaidInfo.skip
                     ? ''
@@ -1765,7 +1768,10 @@ window._buildReportUnpaidShareText = (catName, yearStr, info) => {
     const names = (info.unpaidMembers || []).map(m => m.name).join(', ');
     const excCount = (info.excludedMembers || []).length;
     const excLine = excCount > 0 ? `\n(행사 불참 제외: ${excCount}명)` : '';
-    return `📢 [${yearStr}년 ${catName} 미납 안내]\n대상 정회원 ${info.totalRegular}명 중 미납 ${info.unpaidMembers.length}명${excLine}\n\n▶ 미납 회원: ${names || '없음'}`;
+    const unitFee = window._inferCategoryUnitAmount ? window._inferCategoryUnitAmount(catName, yearStr) : 0;
+    const totalUnpaidAmt = unitFee * (info.unpaidMembers || []).length;
+    const feeLine = unitFee > 0 ? ` (기본 ${unitFee.toLocaleString()}원 · 미납합계 ${totalUnpaidAmt.toLocaleString()}원)` : '';
+    return `📢 [${yearStr}년 ${catName} 미납 안내]\n대상 정회원 ${info.totalRegular}명 중 미납 ${info.unpaidMembers.length}명${feeLine}${excLine}\n\n▶ 미납 회원: ${names || '없음'}`;
 };
 
 window.copyReportUnpaidList = () => {
@@ -1818,7 +1824,7 @@ window._inferCategoryUnitAmount = (catName, yearStr) => {
     return entries.length > 0 ? Number(entries[0][0]) : 0;
 };
 
-window.openReportFeeModal = (yearStr) => {
+window.openReportFeeModal = (yearStr, focusEncodedCat = null) => {
     if (!window.isFinanceAdmin || !window.isFinanceAdmin()) return window.showAlert('총무/회장만 설정할 수 있습니다.');
     const yr = String(yearStr || window.$('report-year')?.value || window.getTodayString().slice(0, 4));
     const modal = window.$('report-fee-modal');
@@ -1827,7 +1833,7 @@ window.openReportFeeModal = (yearStr) => {
     if (!modal || !bodyEl) return;
 
     window._editingFeeYear = yr;
-    if (titleEl) titleEl.innerText = `${yr}년 기준 참가금 설정`;
+    if (titleEl) titleEl.innerText = `${yr}년 기본 참가비 설정`;
 
     const feeCats = [
         '야유회비(전반기)',
@@ -1842,9 +1848,9 @@ window.openReportFeeModal = (yearStr) => {
     bodyEl.innerHTML = feeCats.map(cat => {
         const key = `${yr}|${cat}`;
         const hasSaved = feeMap[key] !== undefined && feeMap[key] !== '';
-        const val = hasSaved ? Number(feeMap[key]) : '';
         const inferred = window._inferCategoryUnitAmount(cat, yr);
-        const ph = (!hasSaved && inferred > 0) ? `자동 추정: ${inferred.toLocaleString()}원` : '예: 30000';
+        const val = hasSaved ? Number(feeMap[key]) : (inferred > 0 ? inferred : '');
+        const ph = '금액 입력 (예: 30000)';
         return `
         <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-200/80 dark:border-white/10">
             <label class="text-xs font-black text-slate-800 dark:text-zinc-100 shrink-0">${window.escapeHtml(cat)}</label>
@@ -1858,6 +1864,11 @@ window.openReportFeeModal = (yearStr) => {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     if (window.lucide) window.lucide.createIcons();
+    if (focusEncodedCat) {
+        const targetCat = decodeURIComponent(focusEncodedCat);
+        const targetInp = Array.from(bodyEl.querySelectorAll('.report-fee-input')).find(el => el.getAttribute('data-fee-cat') === targetCat);
+        if (targetInp) setTimeout(() => { targetInp.focus(); targetInp.select(); }, 50);
+    }
 };
 
 window.closeReportFeeModal = () => {
@@ -1883,7 +1894,7 @@ window.saveReportCategoryFees = async () => {
 
     window.closeReportFeeModal();
     if (window.renderReport) window.renderReport();
-    if (window.showToast) window.showToast(`${yr}년 기준 참가금이 저장되었습니다.`);
+    if (window.showToast) window.showToast(`${yr}년 기본 참가비가 저장되었습니다.`);
     await window.saveData('finance', true);
 };
 
@@ -1897,52 +1908,39 @@ window.shareAllReportUnpaid = async (yearStr) => {
         if (tp) cats.add(tp);
     });
 
-    const memberMap = {};
+    const sections = [];
+    let grandTotal = 0;
     Array.from(cats).forEach(catName => {
         const info = window._calcReportCategoryUnpaid(catName, yr);
         if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
         const unitAmt = window._inferCategoryUnitAmount(catName, yr);
-        info.unpaidMembers.forEach(m => {
-            const nm = String(m.name || '').trim();
-            if (!nm) return;
-            if (!memberMap[nm]) memberMap[nm] = { name: nm, total: 0, items: [] };
-            memberMap[nm].items.push({ catName, amount: unitAmt });
-            memberMap[nm].total += unitAmt;
-        });
+        const catUnpaidTotal = unitAmt * info.unpaidMembers.length;
+        grandTotal += catUnpaidTotal;
+
+        const names = info.unpaidMembers.map(m => m.name).join(', ');
+        const excCount = (info.excludedMembers || []).length;
+        const excNote = excCount > 0 ? ` (불참 제외 ${excCount}명)` : '';
+        const feeHeader = unitAmt > 0 ? ` (기본 ${unitAmt.toLocaleString()}원)` : '';
+        const amtSummary = unitAmt > 0 ? ` · 미납금액 ${catUnpaidTotal.toLocaleString()}원` : '';
+        sections.push(`${sections.length + 1}. ${catName}${feeHeader}\n   · 미납 ${info.unpaidMembers.length}명${amtSummary}${excNote}\n   ▶ ${names}`);
     });
 
-    const memberList = Object.values(memberMap).sort((a, b) => {
-        if (b.total !== a.total) return b.total - a.total;
-        if (b.items.length !== a.items.length) return b.items.length - a.items.length;
-        return a.name.localeCompare(b.name, 'ko');
-    });
-
-    if (memberList.length === 0) {
+    if (sections.length === 0) {
         if (window.showToast) window.showToast('미납 인원이 있는 항목이 없습니다.');
         return;
     }
 
-    const grandTotal = memberList.reduce((s, x) => s + x.total, 0);
-    const lines = memberList.map((row, idx) => {
-        const itemsText = row.items
-            .sort((a, b) => b.amount - a.amount || a.catName.localeCompare(b.catName, 'ko'))
-            .map(it => it.amount > 0 ? `${it.catName} ${it.amount.toLocaleString()}원` : it.catName)
-            .join(' · ');
-        const totalLabel = row.total > 0 ? `총 ${row.total.toLocaleString()}원` : `${row.items.length}건`;
-        return `${idx + 1}. ${row.name} — ${totalLabel}\n   └ ${itemsText}`;
-    });
-
-    const headerTotal = grandTotal > 0 ? ` · 합계 ${grandTotal.toLocaleString()}원` : '';
-    const txt = `📢 [${yr}년 회원별 미납 안내] (${memberList.length}명${headerTotal})\n\n${lines.join('\n')}`;
+    const totalHeader = grandTotal > 0 ? ` (총 미납합계 ${grandTotal.toLocaleString()}원)` : '';
+    const txt = `📢 [${yr}년 계정별 미납 전체 안내]${totalHeader}\n\n${sections.join('\n\n')}`;
     if (navigator.share) {
         try {
-            await navigator.share({ title: `${yr}년 회원별 미납 안내`, text: txt });
+            await navigator.share({ title: `${yr}년 계정별 미납 전체 안내`, text: txt });
             return;
         } catch (err) {
             if (err && err.name === 'AbortError') return;
         }
     }
-    if (window.copyToClipboard) window.copyToClipboard(txt, '회원별 미납 내역이 복사되었습니다.');
+    if (window.copyToClipboard) window.copyToClipboard(txt, '계정별 미납 금액 내역이 복사되었습니다.');
 };
 
 window.switchReportSegment = (seg = 'income') => {
