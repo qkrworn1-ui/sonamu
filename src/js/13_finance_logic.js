@@ -1898,6 +1898,86 @@ window.saveReportCategoryFees = async () => {
     await window.saveData('finance', true);
 };
 
+window._calcMemberMonthlyUnpaidForYear = (yearStr) => {
+    const yr = String(yearStr);
+    const yrNum = parseInt(yr, 10);
+    const td = window.getTodayString ? window.getTodayString() : new Date().toISOString().slice(0, 10);
+    const curYear = parseInt(td.slice(0, 4), 10);
+    const curMonth = parseInt(td.slice(5, 7), 10);
+    const maxMonth = (yrNum < curYear) ? 12 : (yrNum === curYear ? curMonth : 0);
+    if (maxMonth <= 0) return [];
+
+    const excludeRoles = ['총무', '준회원', '파트너', '비회원', '게스트', '신입', '신입회원', '휴면', '초청선수', '용병'];
+    const targetMembers = (members || []).filter(m => {
+        if (!m || !m.name) return false;
+        if (excludeRoles.includes(m.role)) return false;
+        if (m.joinDate && String(m.joinDate).slice(0, 4) > yr) return false;
+        return true;
+    });
+
+    const userMap = {};
+    targetMembers.forEach(m => {
+        userMap[String(m.name).trim()] = { member: m, annualFlag: null, months: {} };
+    });
+
+    (transactions || []).forEach(t => {
+        if (t.category !== 'income') return;
+        const nm = String(t.name || '').trim();
+        const entry = userMap[nm];
+        if (!entry) return;
+
+        const tYear = t.targetYear ? String(t.targetYear) : String(t.date || '').slice(0, 4);
+        if (tYear !== yr) return;
+
+        const sub = String(t.type || '');
+        if (sub.includes('총무년회비면제') || sub.includes('년회비+면제')) {
+            entry.annualFlag = 'E';
+            return;
+        }
+        if (sub.includes('년회비')) {
+            if (entry.annualFlag !== 'E') entry.annualFlag = 'A';
+            return;
+        }
+        if (!sub.includes('월회비') && !sub.includes('면제')) return;
+
+        const ch = sub.includes('면제') ? 'E' : 'P';
+        let ms = [];
+        if (Array.isArray(t.months) && t.months.length > 0) {
+            ms = t.months.map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 12);
+        } else if (t.month) {
+            const pm = parseInt(t.month, 10);
+            if (pm >= 1 && pm <= 12) ms = [pm];
+        } else if (t.date) {
+            const dm = parseInt(String(t.date).slice(5, 7), 10);
+            if (dm >= 1 && dm <= 12) ms = [dm];
+        }
+        ms.forEach(mm => {
+            if (entry.months[mm] !== 'E') entry.months[mm] = ch;
+        });
+    });
+
+    const results = [];
+    Object.values(userMap).forEach(({ member, annualFlag, months }) => {
+        if (annualFlag === 'A' || annualFlag === 'E') return;
+        const jd = member.joinDate || '';
+        const jY = jd ? parseInt(jd.slice(0, 4), 10) : 0;
+        const jM = jd ? parseInt(jd.slice(5, 7), 10) : 1;
+
+        const unpaidMonths = [];
+        for (let m = 1; m <= maxMonth; m++) {
+            if (jY === yrNum && m < jM) continue;
+            if (months[m] !== 'P' && months[m] !== 'E') unpaidMonths.push(m);
+        }
+        if (unpaidMonths.length > 0) {
+            const label = unpaidMonths.length <= 3
+                ? `월회비(${unpaidMonths.map(x => x + '월').join(',')})`
+                : `월회비(${unpaidMonths.length}개월)`;
+            results.push({ name: String(member.name).trim(), catName: label, amount: unpaidMonths.length * 20000 });
+        }
+    });
+    return results;
+};
+
 window.shareAllReportUnpaid = async (yearStr) => {
     const yr = String(yearStr || window.$('report-year')?.value || window.getTodayString().slice(0, 4));
     const cats = new Set();
@@ -1909,17 +1989,22 @@ window.shareAllReportUnpaid = async (yearStr) => {
     });
 
     const memberMap = {};
+    const addUnpaidItem = (nm, catName, amount) => {
+        if (!nm) return;
+        if (!memberMap[nm]) memberMap[nm] = { name: nm, total: 0, items: [] };
+        memberMap[nm].items.push({ catName, amount });
+        memberMap[nm].total += amount;
+    };
+
     Array.from(cats).forEach(catName => {
         const info = window._calcReportCategoryUnpaid(catName, yr);
         if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
         const unitAmt = window._inferCategoryUnitAmount(catName, yr);
-        info.unpaidMembers.forEach(m => {
-            const nm = String(m.name || '').trim();
-            if (!nm) return;
-            if (!memberMap[nm]) memberMap[nm] = { name: nm, total: 0, items: [] };
-            memberMap[nm].items.push({ catName, amount: unitAmt });
-            memberMap[nm].total += unitAmt;
-        });
+        info.unpaidMembers.forEach(m => addUnpaidItem(String(m.name || '').trim(), catName, unitAmt));
+    });
+
+    window._calcMemberMonthlyUnpaidForYear(yr).forEach(r => {
+        addUnpaidItem(r.name, r.catName, r.amount);
     });
 
     const memberList = Object.values(memberMap).sort((a, b) => {
