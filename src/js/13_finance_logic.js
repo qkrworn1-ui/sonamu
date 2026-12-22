@@ -1075,7 +1075,7 @@ window.renderReport = () => {
     ih += `<div id="report-ledger-grid" class="grid grid-cols-1 gap-6 md:gap-8 print:grid-cols-2"><div data-report-seg="income" class="print:block space-y-3 md:space-y-4">
         <div class="flex items-center justify-between border-b-2 border-blue-200 pb-2">
             <h3 class="text-base md:text-lg font-black text-blue-800 flex items-center gap-2"><div class="bg-blue-100 p-1.5 rounded-lg"><i data-lucide="arrow-down-circle" class="w-4 h-4"></i></div> ${isYearly?'당해':'당월'} 수입 내역</h3>
-            ${isYearly ? `<div class="print:hidden flex items-center gap-1.5 flex-wrap"><button type="button" onclick="window.openReportFeeModal('${targetPeriod}')" class="finance-admin-only text-[10px] md:text-xs bg-amber-50 hover:bg-amber-100 text-amber-700 font-black px-2.5 py-1 rounded-lg border border-amber-200 flex items-center gap-1 transition-all"><i data-lucide="coins" class="w-3.5 h-3.5"></i><span>참가금 설정</span></button><button type="button" onclick="window.shareAllReportUnpaid('${targetPeriod}')" class="text-[10px] md:text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black px-2.5 py-1 rounded-lg border border-indigo-200 flex items-center gap-1 transition-all"><i data-lucide="share-2" class="w-3.5 h-3.5"></i><span>미납 전체 공유</span></button><button type="button" onclick="window.toggleAllYearlyRows('inc')" class="text-[10px] md:text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1 transition-all"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i> <span id="txt-toggle-all-inc">세부내역 전체 펼치기</span></button></div>` : ''}
+            ${isYearly ? `<div class="print:hidden flex items-center gap-1.5 flex-wrap"><button type="button" onclick="window.openReportFeeModal('${targetPeriod}')" class="finance-admin-only text-[10px] md:text-xs bg-amber-50 hover:bg-amber-100 text-amber-700 font-black px-2.5 py-1 rounded-lg border border-amber-200 flex items-center gap-1 transition-all"><i data-lucide="coins" class="w-3.5 h-3.5"></i><span>참가금 설정</span></button><button type="button" onclick="window.openMemberAllUnpaidModal('${targetPeriod}')" class="text-[10px] md:text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-black px-2.5 py-1 rounded-lg border border-indigo-200 flex items-center gap-1 transition-all"><i data-lucide="users" class="w-3.5 h-3.5"></i><span>회원별 미납내역</span></button><button type="button" onclick="window.toggleAllYearlyRows('inc')" class="text-[10px] md:text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2.5 py-1 rounded-lg border border-blue-200 flex items-center gap-1 transition-all"><i data-lucide="chevrons-down" class="w-3.5 h-3.5"></i> <span id="txt-toggle-all-inc">세부내역 전체 펼치기</span></button></div>` : ''}
         </div>
         <div class="overflow-x-auto nav-scroll"><table class="w-full text-[11px] sm:text-xs border border-slate-200 shadow-sm min-w-[280px]"><thead class="bg-slate-100 text-slate-600"><tr><th class="p-2 sm:p-2.5 border-b font-black whitespace-nowrap">${isYearly?'순번':'일자'}</th><th class="p-2 sm:p-2.5 border-b font-black text-left">${isYearly?'항목 (터치 시 세부내역)':'내역'}</th><th class="p-2 sm:p-2.5 border-b font-black text-right whitespace-nowrap">금액</th></tr></thead><tbody class="divide-y divide-slate-100">`;
     
@@ -1992,7 +1992,7 @@ window._calcMemberMonthlyUnpaidForYear = (yearStr) => {
     return results;
 };
 
-window.shareAllReportUnpaid = async (yearStr) => {
+window._buildMemberAllUnpaidSummary = (yearStr) => {
     const yr = String(yearStr || window.$('report-year')?.value || window.getTodayString().slice(0, 4));
     const cats = new Set();
     (transactions || []).forEach(t => {
@@ -2003,9 +2003,9 @@ window.shareAllReportUnpaid = async (yearStr) => {
     });
 
     const memberMap = {};
-    const addUnpaidItem = (nm, catName, amount) => {
+    const addUnpaidItem = (mObj, nm, catName, amount) => {
         if (!nm) return;
-        if (!memberMap[nm]) memberMap[nm] = { name: nm, total: 0, items: [] };
+        if (!memberMap[nm]) memberMap[nm] = { member: mObj || { name: nm }, name: nm, total: 0, items: [] };
         memberMap[nm].items.push({ catName, amount });
         memberMap[nm].total += amount;
     };
@@ -2014,11 +2014,12 @@ window.shareAllReportUnpaid = async (yearStr) => {
         const info = window._calcReportCategoryUnpaid(catName, yr);
         if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
         const unitAmt = window._inferCategoryUnitAmount(catName, yr);
-        info.unpaidMembers.forEach(m => addUnpaidItem(String(m.name || '').trim(), catName, unitAmt));
+        info.unpaidMembers.forEach(m => addUnpaidItem(m, String(m.name || '').trim(), catName, unitAmt));
     });
 
     window._calcMemberMonthlyUnpaidForYear(yr).forEach(r => {
-        addUnpaidItem(r.name, r.catName, r.amount);
+        const mObj = (members || []).find(x => String(x?.name || '').trim() === r.name);
+        addUnpaidItem(mObj, r.name, r.catName, r.amount);
     });
 
     const memberList = Object.values(memberMap).sort((a, b) => {
@@ -2026,27 +2027,105 @@ window.shareAllReportUnpaid = async (yearStr) => {
         if (b.items.length !== a.items.length) return b.items.length - a.items.length;
         return a.name.localeCompare(b.name, 'ko');
     });
-
-    if (memberList.length === 0) {
-        if (window.showToast) window.showToast('미납 인원이 있는 항목이 없습니다.');
-        return;
-    }
-
     const grandTotal = memberList.reduce((s, x) => s + x.total, 0);
+    return { yr, memberList, grandTotal };
+};
+
+window._formatMemberAllUnpaidShareText = ({ yr, memberList, grandTotal }) => {
     const lines = memberList.map((row, idx) => {
-        const itemsText = row.items
+        const itemsText = [...row.items]
             .sort((a, b) => b.amount - a.amount || a.catName.localeCompare(b.catName, 'ko'))
             .map(it => it.amount > 0 ? `${it.catName} ${it.amount.toLocaleString()}원` : it.catName)
             .join(' · ');
         const totalLabel = row.total > 0 ? `총 ${row.total.toLocaleString()}원` : `${row.items.length}건`;
         return `${idx + 1}. ${row.name} — ${totalLabel}\n   └ ${itemsText}`;
     });
-
     const totalHeader = grandTotal > 0 ? ` · 총 미납합계 ${grandTotal.toLocaleString()}원` : '';
-    const txt = `📢 [${yr}년 회원별 미납 전체 안내] (${memberList.length}명${totalHeader})\n\n${lines.join('\n')}`;
+    return `📢 [${yr}년 회원별 미납 전체 안내] (${memberList.length}명${totalHeader})\n\n${lines.join('\n')}`;
+};
+
+window.openMemberAllUnpaidModal = (yearStr) => {
+    const modal = window.$('report-member-unpaid-modal');
+    const titleEl = window.$('report-mem-unpaid-title');
+    const subEl = window.$('report-mem-unpaid-subtitle');
+    const statsEl = window.$('report-mem-unpaid-stats');
+    const listEl = window.$('report-mem-unpaid-list');
+    if (!modal || !listEl) return;
+
+    const summary = window._buildMemberAllUnpaidSummary(yearStr);
+    window._lastMemberAllUnpaidSummary = summary;
+
+    if (titleEl) titleEl.innerText = `${summary.yr}년 회원별 미납내역`;
+    if (subEl) subEl.innerText = `행사·대회비 · 바람막이 · 월회비 통합 기준`;
+
+    if (statsEl) {
+        statsEl.innerHTML = [
+            `<span class="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">미납 인원 ${summary.memberList.length}명</span>`,
+            `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">총 미납합계 ${summary.grandTotal.toLocaleString()}원</span>`
+        ].join('');
+    }
+
+    if (summary.memberList.length === 0) {
+        listEl.innerHTML = '<div class="py-10 text-center text-xs font-black text-emerald-600">미납 내역이 있는 회원이 없습니다!</div>';
+    } else {
+        listEl.innerHTML = summary.memberList.map((row, idx) => {
+            const avatar = window.getMemberAvatarHtml ? window.getMemberAvatarHtml(row.member, 'w-8 h-8', 'text-[10px]') : '';
+            const roleBadge = (row.member?.role && row.member.role !== '일반회원')
+                ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 font-black">${window.escapeHtml(row.member.role)}</span>`
+                : '';
+            const itemBadges = [...row.items]
+                .sort((a, b) => b.amount - a.amount || a.catName.localeCompare(b.catName, 'ko'))
+                .map(it => `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200">${window.escapeHtml(it.catName)}${it.amount > 0 ? ` ${it.amount.toLocaleString()}원` : ''}</span>`)
+                .join('');
+            return `
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-200/80 dark:border-white/10 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[10px] font-black text-slate-400 w-4 text-center shrink-0">${idx + 1}</span>
+                        ${avatar}
+                        <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">${window.escapeHtml(row.name)}</span>
+                        ${roleBadge}
+                    </div>
+                    <span class="text-xs sm:text-sm font-black text-rose-600 dark:text-rose-400 shrink-0">${row.total > 0 ? `총 ${row.total.toLocaleString()}원` : `${row.items.length}건`}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 pl-6">${itemBadges}</div>
+            </div>`;
+        }).join('');
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) window.lucide.createIcons();
+};
+
+window.closeMemberAllUnpaidModal = () => {
+    const modal = window.$('report-member-unpaid-modal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+};
+
+window.copyMemberAllUnpaidList = () => {
+    const summary = window._lastMemberAllUnpaidSummary || window._buildMemberAllUnpaidSummary();
+    if (!summary.memberList.length) return window.showToast && window.showToast('미납 인원이 없습니다.');
+    const txt = window._formatMemberAllUnpaidShareText(summary);
+    if (window.copyToClipboard) window.copyToClipboard(txt, '회원별 미납 내역이 복사되었습니다.');
+};
+
+window.shareAllReportUnpaid = async (yearStr) => {
+    const summary = yearStr
+        ? window._buildMemberAllUnpaidSummary(yearStr)
+        : (window._lastMemberAllUnpaidSummary || window._buildMemberAllUnpaidSummary());
+    if (summary.memberList.length === 0) {
+        if (window.showToast) window.showToast('미납 인원이 있는 항목이 없습니다.');
+        return;
+    }
+
+    const txt = window._formatMemberAllUnpaidShareText(summary);
     if (navigator.share) {
         try {
-            await navigator.share({ title: `${yr}년 회원별 미납 전체 안내`, text: txt });
+            await navigator.share({ title: `${summary.yr}년 회원별 미납 전체 안내`, text: txt });
             return;
         } catch (err) {
             if (err && err.name === 'AbortError') return;
