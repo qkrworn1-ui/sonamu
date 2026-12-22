@@ -16,7 +16,7 @@ window.updatePaidMonthsUI = () => {
     }
 
     let pm=new Set(), isY=false;
-    (transactions||[]).filter(t=>t.category==='income'&&t.name===n).forEach(t=>{ const ty=t.targetYear?String(t.targetYear):String(t.date||'').substring(0,4); if(ty===String(y)){ if(String(t.type||'').includes('년회비')) isY=true; else if(Array.isArray(t.months)) t.months.forEach(m=>pm.add(parseInt(m))); } });
+    (transactions||[]).filter(t=>t.category==='income'&&t.name===n).forEach(t=>{ const ty=t.targetYear?String(t.targetYear):String(t.date||'').substring(0,4); if(ty===String(y)){ const tp=String(t.type||''); if(tp.includes('년회비') && !tp.includes('송년회비')) isY=true; else if(Array.isArray(t.months)) t.months.forEach(m=>pm.add(parseInt(m))); } });
     
     cb.forEach((c,i)=>{
         const mVal = i + 1;
@@ -1967,7 +1967,7 @@ window._calcMemberMonthlyUnpaidForYear = (yearStr) => {
             entry.annualFlag = 'E';
             return;
         }
-        if (sub.includes('년회비')) {
+        if (sub.includes('년회비') && !sub.includes('송년회비')) {
             if (entry.annualFlag !== 'E') entry.annualFlag = 'A';
             return;
         }

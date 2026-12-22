@@ -266,7 +266,7 @@ window._calcPastUnpaid = (memberName, joinDate) => {
         if (tYearNum < startYear || tYearNum > endYear) return;
 
         const isExempt = ty.includes('면제');
-        const isYearly = ty.includes('년회비') && !isExempt;
+        const isYearly = ty.includes('년회비') && !ty.includes('송년회비') && !isExempt;
         const isMonthly = ty.includes('월회비') || ty.includes('회비') || ty === '입급' || ty === '입금';
 
         if (isExempt || isYearly) {
@@ -330,7 +330,7 @@ window.renderPaymentStatus = () => {
             if (String(t.name||'').trim() !== mName) return;
             const ty = String(t.type||'');
             const isExempt = ty.includes('총무년회비면제') || (ty.includes('년회비') && ty.includes('면제'));
-            const isYearly = ty.includes('년회비') && !ty.includes('면제');
+            const isYearly = ty.includes('년회비') && !ty.includes('송년회비') && !ty.includes('면제');
             const isMonthly = ty.includes('월회비');
 
             if (isExempt) { annualFlag = 'E'; }

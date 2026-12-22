@@ -277,7 +277,7 @@ window.renderDashboardMyFeeStatus = (curUser, curUid, td) => {
             annualFlag = 'E';
             return;
         }
-        if (sub.includes('년회비')) {
+        if (sub.includes('년회비') && !sub.includes('송년회비')) {
             if (annualFlag !== 'E') annualFlag = 'A';
             return;
         }
@@ -2798,7 +2798,7 @@ window.checkAndShowWelcomeModal = (force = false) => {
             if (tYear === String(curYear)) {
                 if (ty.includes('총무') || (ty.includes('년회비') && ty.includes('면제')) || ty.includes('면제')) {
                     isOfficerExempt = true;
-                } else if (ty.includes('년회비')) {
+                } else if (ty.includes('년회비') && !ty.includes('송년회비')) {
                     hasPaidYearly = true;
                 } else if (ty.includes('월회비') || ty.includes('회비') || ty === '입급' || ty === '입금') {
                     const months = Array.isArray(t.months) ? t.months : [(t.date || '').split('-')[1]?.replace(/^0+/, '')];
