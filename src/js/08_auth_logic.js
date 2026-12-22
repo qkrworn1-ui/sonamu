@@ -509,15 +509,36 @@ window.handleGoogleLogin = async (forceSelect = false) => {
         return window.showAlert("서버 연결 중이거나 오프라인 상태입니다.\n아이디/비밀번호 로그인으로 전환합니다.", "연결 확인");
     }
 
-    // 0-1. 기존 Firebase Auth 세션이 유지되어 있고 연동 회원이면 계정 선택 팝업 없이 즉시 로그인
-    if (!forceSelect && typeof firebase !== 'undefined' && firebase.auth) {
-        const curGUser = firebase.auth().currentUser;
-        if (curGUser && (members || []).some(m => m.googleUid === curGUser.uid)) {
+    // 0-1. 기존 Firebase Auth 세션 또는 이 기기에서 1회 인증 완료된 신뢰 구글 계정이 있으면 계정 선택 없이 즉시 로그인
+    if (!forceSelect) {
+        let mList = (typeof members !== 'undefined' && members && members.length > 0) ? members : [];
+        if (mList.length === 0) {
             try {
-                await window.processGoogleUserLogin(curGUser);
+                const cachedM = localStorage.getItem('sonamu_cached_members');
+                if (cachedM) mList = JSON.parse(cachedM);
+            } catch(e) {}
+        }
+
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+            const curGUser = firebase.auth().currentUser;
+            if (curGUser && !curGUser.isAnonymous && mList.some(m => m && m.googleUid === curGUser.uid)) {
+                try {
+                    await window.processGoogleUserLogin(curGUser);
+                    return;
+                } catch (e) {
+                    console.warn("Silent currentUser login fallback:", e);
+                }
+            }
+        }
+
+        let savedUid = '';
+        try { savedUid = localStorage.getItem('sonamu_last_google_uid') || ''; } catch(e) {}
+        if (savedUid) {
+            const trustedMember = mList.find(m => m && m.googleUid === savedUid);
+            if (trustedMember && typeof window.finalizeMemberLogin === 'function') {
+                if (window.showToast) window.showToast(`${trustedMember.name}님, 바로 로그인합니다!`);
+                window.finalizeMemberLogin(trustedMember, true);
                 return;
-            } catch (e) {
-                console.warn("Silent currentUser login fallback:", e);
             }
         }
     }
