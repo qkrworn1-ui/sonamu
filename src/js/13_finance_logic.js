@@ -36,9 +36,17 @@ window.updatePaidMonthsUI = () => {
         }
     });
 };
+window._isIncomeTargetYearAccount = (a) => {
+    const s = String(a || '').trim();
+    if (!s) return false;
+    return s === '월회비' || s === '년회비' || s.includes('면제') ||
+        s.startsWith('야유회비') || s === '송년회비' || s === '유니폼비용(바람막이)' ||
+        s === '대회참가비(시장기)' || s === '대회참가비(협회장기)' || s === '대회참가비(의장기)';
+};
+
 window.autoPrice = (forceRecalc = false) => {
     const a = window.$('income-account')?.value;
-    const iF = a === '월회비' || a === '년회비' || a?.includes('면제');
+    const iF = window._isIncomeTargetYearAccount(a);
     const iM = a === '월회비' || a === '면제';
     window.$('month-selector-container')?.classList.toggle('hidden', !iM);
     window.$('year-selector-container')?.classList.toggle('hidden', !iF);
@@ -53,8 +61,17 @@ window.autoPrice = (forceRecalc = false) => {
     
     if (iM) {
         window.setVal('income-amount', a === '월회비' ? 20000 * Array.from(document.querySelectorAll('.income-month-cb:checked:not(:disabled)')).length : 0);
+    } else if (a === '년회비') {
+        window.setVal('income-amount', 200000);
+    } else if (a?.includes('면제')) {
+        window.setVal('income-amount', 0);
+    } else if (iF) {
+        const tYr = window.$('income-target-year')?.value || new Date().getFullYear();
+        const feeMap = (typeof reportCategoryFees !== 'undefined' && reportCategoryFees) ? reportCategoryFees : {};
+        const presetFee = feeMap[`${tYr}|${a}`];
+        window.setVal('income-amount', (presetFee !== undefined && presetFee !== '') ? Number(presetFee) : '');
     } else {
-        window.setVal('income-amount', a === '년회비' ? 200000 : (a?.includes('면제') ? 0 : ''));
+        window.setVal('income-amount', '');
     }
 };
 window.updateMemberSelect = () => { window.setHtml('income-member', '<option value="">선택</option>'+(members||[]).filter(m=>m.role!=='파트너' && m.role!=='준회원' && m.role!=='초청선수').map(m=>`<option value="${m.name}">${m.name}</option>`).join('')); const mc=window.$('month-checkboxes'); if(mc&&!mc.innerHTML) window.setHtml('month-checkboxes', Array.from({length:12},(_,i)=>`<label class="flex flex-col items-center bg-white border p-1.5 rounded"><input type="checkbox" class="income-month-cb" value="${i+1}" onchange="window.autoPrice()"><span class="text-xs">${i+1}월</span></label>`).join('')); window.updatePaidMonthsUI(); };
@@ -154,7 +171,7 @@ window.addTransaction = async c => {
         }
     }
 
-    if(c==='income') { const iF=a==='월회비'||a==='년회비'||a.includes('면제'), iM=a==='월회비'||a==='면제'; if(iF) tx.targetYear=window.$('income-target-year')?.value||new Date().getFullYear(); if(iM) { let m=Array.from(document.querySelectorAll('.income-month-cb:checked:not(:disabled)')).map(cb=>cb.value); if(!m.length) { window.isSavingData = false; return window.showAlert("월 선택 필요"); } tx.months=m; } }
+    if(c==='income') { const iF=window._isIncomeTargetYearAccount(a), iM=a==='월회비'||a==='면제'; if(iF) tx.targetYear=window.$('income-target-year')?.value||new Date().getFullYear(); if(iM) { let m=Array.from(document.querySelectorAll('.income-month-cb:checked:not(:disabled)')).map(cb=>cb.value); if(!m.length) { window.isSavingData = false; return window.showAlert("월 선택 필요"); } tx.months=m; } }
     if (oldTx) {
         tx.editHistory.push({
             at: nowIso,
@@ -259,7 +276,8 @@ window.editTransaction = id => {
             if (memBtn) memBtn.classList.remove('opacity-50', 'pointer-events-none', 'bg-slate-50');
         }
 
-        if (t.targetYear) window.setVal('income-target-year', t.targetYear);
+        const fallbackYear = (t.date && String(t.date).length >= 4) ? String(t.date).slice(0, 4) : String(new Date().getFullYear());
+        window.setVal('income-target-year', t.targetYear ? String(t.targetYear) : fallbackYear);
         
         // 월 선택 체크박스 처리
         document.querySelectorAll('.income-month-cb').forEach(cb => {
@@ -1157,7 +1175,8 @@ window.renderReport = () => {
 
                 const rowId = `yearly-inc-${idx}`;
                 const itemsCount = catCounts[c] || 0;
-                const unpaidInfo = window._calcReportCategoryUnpaid ? window._calcReportCategoryUnpaid(c, targetPeriod) : { skip: true };
+                const hasThisYearTarget = (catItems[c] || []).some(it => !it.yearTag);
+                const unpaidInfo = (hasThisYearTarget && window._calcReportCategoryUnpaid) ? window._calcReportCategoryUnpaid(c, targetPeriod) : { skip: true };
                 const unitFee = (!unpaidInfo.skip && window._inferCategoryUnitAmount) ? window._inferCategoryUnitAmount(c, targetPeriod) : 0;
                 const feeLabel = unitFee > 0 ? `기본 ${unitFee.toLocaleString()}원` : '기본금 입력';
                 const feeTagHtml = !unpaidInfo.skip
@@ -1628,8 +1647,7 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
         if (t.category !== 'income') return;
         const txYear = String(t.date || '').slice(0, 4);
         const tYear = t.targetYear ? String(t.targetYear) : txYear;
-        const matchesYear = (txYear === String(yearStr)) || (isDues && tYear === String(yearStr));
-        if (!matchesYear) return;
+        if (tYear !== String(yearStr)) return;
 
         const tp = String(t.type || '').trim();
         const nm = String(t.name || '').trim();
@@ -1829,7 +1847,8 @@ window._inferCategoryUnitAmount = (catName, yearStr) => {
     const freq = {};
     (transactions || []).forEach(t => {
         if (t.category !== 'income') return;
-        if (String(t.date || '').slice(0, 4) !== String(yearStr)) return;
+        const tYear = t.targetYear ? String(t.targetYear) : String(t.date || '').slice(0, 4);
+        if (tYear !== String(yearStr)) return;
         if (String(t.type || '').trim() !== catName) return;
         const amt = Number(t.amount) || 0;
         if (amt > 0) freq[amt] = (freq[amt] || 0) + 1;
@@ -1994,13 +2013,8 @@ window._calcMemberMonthlyUnpaidForYear = (yearStr) => {
 
 window._buildMemberAllUnpaidSummary = (yearStr) => {
     const yr = String(yearStr || window.$('report-year')?.value || window.getTodayString().slice(0, 4));
-    const cats = new Set();
-    (transactions || []).forEach(t => {
-        if (t.category !== 'income') return;
-        if (String(t.date || '').slice(0, 4) !== yr) return;
-        const tp = String(t.type || '').trim();
-        if (tp) cats.add(tp);
-    });
+    const endYrNum = parseInt(yr, 10) || new Date().getFullYear();
+    const startYrNum = Math.min(2025, endYrNum);
 
     const memberMap = {};
     const addUnpaidItem = (mObj, nm, catName, amount) => {
@@ -2010,17 +2024,34 @@ window._buildMemberAllUnpaidSummary = (yearStr) => {
         memberMap[nm].total += amount;
     };
 
-    Array.from(cats).forEach(catName => {
-        const info = window._calcReportCategoryUnpaid(catName, yr);
-        if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
-        const unitAmt = window._inferCategoryUnitAmount(catName, yr);
-        info.unpaidMembers.forEach(m => addUnpaidItem(m, String(m.name || '').trim(), catName, unitAmt));
-    });
+    for (let yNum = startYrNum; yNum <= endYrNum; yNum++) {
+        const yStr = String(yNum);
+        const yearPrefix = (yNum < endYrNum) ? `[${yStr}년] ` : '';
 
-    window._calcMemberMonthlyUnpaidForYear(yr).forEach(r => {
-        const mObj = (members || []).find(x => String(x?.name || '').trim() === r.name);
-        addUnpaidItem(mObj, r.name, r.catName, r.amount);
-    });
+        // 1. 해당 연도(targetYear 기준) 발생한 대상 행사·대회·바람막이 계정 미납 합산 (2026년부터)
+        if (yNum >= 2026) {
+            const cats = new Set();
+            (transactions || []).forEach(t => {
+                if (t.category !== 'income') return;
+                const tY = t.targetYear ? String(t.targetYear) : String(t.date || '').slice(0, 4);
+                if (tY !== yStr) return;
+                const tp = String(t.type || '').trim();
+                if (tp) cats.add(tp);
+            });
+            Array.from(cats).forEach(catName => {
+                const info = window._calcReportCategoryUnpaid(catName, yStr);
+                if (info.skip || !info.unpaidMembers || info.unpaidMembers.length === 0) return;
+                const unitAmt = window._inferCategoryUnitAmount(catName, yStr);
+                info.unpaidMembers.forEach(m => addUnpaidItem(m, String(m.name || '').trim(), `${yearPrefix}${catName}`, unitAmt));
+            });
+        }
+
+        // 2. 해당 연도 월회비 미납 합산
+        window._calcMemberMonthlyUnpaidForYear(yStr).forEach(r => {
+            const mObj = (members || []).find(x => String(x?.name || '').trim() === r.name);
+            addUnpaidItem(mObj, r.name, `${yearPrefix}${r.catName}`, r.amount);
+        });
+    }
 
     const memberList = Object.values(memberMap).sort((a, b) => {
         if (b.total !== a.total) return b.total - a.total;
