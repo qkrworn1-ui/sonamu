@@ -1571,6 +1571,7 @@ window._calcReportCategoryUnpaid = (catName, yearStr) => {
     const isAllowedUnpaidCat =
         c.startsWith('야유회비') ||
         c === '송년회비' ||
+        c === '유니폼비용(바람막이)' ||
         c === '대회참가비(시장기)' ||
         c === '대회참가비(협회장기)' ||
         c === '대회참가비(의장기)';
@@ -1839,6 +1840,7 @@ window.openReportFeeModal = (yearStr, focusEncodedCat = null) => {
         '야유회비(전반기)',
         '야유회비(후반기)',
         '송년회비',
+        '유니폼비용(바람막이)',
         '대회참가비(시장기)',
         '대회참가비(협회장기)',
         '대회참가비(의장기)'
