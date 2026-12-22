@@ -73,7 +73,11 @@ window.switchFinanceTab = t => {
     } else if(t==='status') {
         vS.classList.remove('hidden');
         bS.className = btnActive;
-        window.renderPaymentStatus();
+        if (typeof window.switchStatusSubTab === 'function') {
+            window.switchStatusSubTab(window._currentStatusSubTab || 'unpaid');
+        } else {
+            window.renderPaymentStatus();
+        }
     }
 };
 
