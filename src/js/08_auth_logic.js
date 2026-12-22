@@ -157,6 +157,15 @@ window.initGIS = () => {
                     const btn = window.$('btn-google-login');
                     if (tokenResponse && tokenResponse.error) {
                         console.warn("GIS token response error:", tokenResponse.error);
+                        if (window._gisSilentAttempt) {
+                            window._gisSilentAttempt = false;
+                            try {
+                                window.gisTokenClient.requestAccessToken({ prompt: 'select_account' });
+                                return;
+                            } catch (fallbackErr) {
+                                console.warn("GIS select_account fallback error:", fallbackErr);
+                            }
+                        }
                         if (btn) {
                             btn.disabled = false;
                             btn.classList.remove('opacity-70');
@@ -167,6 +176,7 @@ window.initGIS = () => {
                         }
                         return;
                     }
+                    window._gisSilentAttempt = false;
                     if (tokenResponse && tokenResponse.access_token) {
                         try {
                             if (btn) {
@@ -474,7 +484,8 @@ window.handleGoogleLogin = async (forceSelect = false) => {
             // [최우선 & 단독 사용] 제3자 쿠키/iframe 제약 없는 구글 최신 공식 GIS 인증 실행
             // (동기 호출로 iOS Safari / Chrome 모바일 팝업 차단 원천 방지)
             const savedEmail = !forceSelect ? window._getSavedGoogleEmail() : '';
-            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: '', hint: savedEmail } : { prompt: 'select_account' });
+            window._gisSilentAttempt = !!savedEmail;
+            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: 'none', hint: savedEmail } : { prompt: 'select_account' });
             return;
         } catch (gisErr) {
             console.error("GIS request error:", gisErr);
@@ -514,7 +525,8 @@ window.handleGoogleLogin = async (forceSelect = false) => {
     if (ready && window.gisTokenClient) {
         try {
             const savedEmail = !forceSelect ? window._getSavedGoogleEmail() : '';
-            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: '', hint: savedEmail } : { prompt: 'select_account' });
+            window._gisSilentAttempt = !!savedEmail;
+            window.gisTokenClient.requestAccessToken(savedEmail ? { prompt: 'none', hint: savedEmail } : { prompt: 'select_account' });
             return;
         } catch (gisErr) {
             console.error("GIS request error after wait:", gisErr);
