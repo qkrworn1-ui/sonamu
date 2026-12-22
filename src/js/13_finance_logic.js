@@ -1383,7 +1383,6 @@ window.renderReport = () => {
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 ${dispC}
                                 <span class="text-[10px] text-slate-400 font-bold">(${itemsCount}건)</span>
-                                ${unpaidBtnHtml}
                             </div>
                             <span id="arrow-${rowId}" class="print:hidden text-[10px] text-slate-400 font-bold shrink-0 ml-1">▼</span>
                         </div>
