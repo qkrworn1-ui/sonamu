@@ -105,7 +105,8 @@ window.switchLoginTab = (tab, savePreference = true) => {
 window.initLoginTabPreference = () => {
     try {
         const preferredTab = localStorage.getItem('sonamu_preferred_login_tab');
-        if (preferredTab === 'pw') {
+        const hasGoogleDevice = !!(localStorage.getItem('sonamu_last_google_uid') || localStorage.getItem('sonamu_last_google_email'));
+        if (preferredTab === 'pw' && !hasGoogleDevice) {
             window.switchLoginTab('pw', false);
         } else {
             window.switchLoginTab('google', false);

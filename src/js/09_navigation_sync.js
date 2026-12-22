@@ -207,8 +207,9 @@ window.startCloudSync = async () => {
             mLogoClasses += ' border-amber-400/80 shadow-[0_0_15px_rgba(245,158,11,0.3)]';
             window.setLoginFormEnabled(true);
             window.setGoogleLoginEnabled(false); // 오프라인 시 구글 로그인 비활성화
-            // 오프라인 상태에서는 구글 로그인이 불가능하므로 아이디/비밀번호 탭으로 자동 전환
-            if (typeof window.switchLoginTab === 'function') {
+            // 오프라인 상태에서는 구글 로그인이 불가능하므로 아이디/비밀번호 탭으로 자동 전환 (단, 구글 신뢰 기기/자동로그인 설정 시 유지)
+            const isTrustedGoogle = localStorage.getItem('sonamu_google_auto_login') === '1' || !!localStorage.getItem('sonamu_last_google_uid');
+            if (typeof window.switchLoginTab === 'function' && !isTrustedGoogle) {
                 window.switchLoginTab('pw', false);
             }
         }
@@ -835,6 +836,20 @@ auth.onAuthStateChanged(authUser => {
 document.addEventListener('DOMContentLoaded', () => {
     console.log("[Init] DOMContentLoaded");
     if (window.setLoginFormEnabled) window.setLoginFormEnabled(true);
+
+    // [즉시 자동 로그인] 서버 응답 대기 없이 캐시된 신뢰 기기 정보로 재실행 즉시 진입
+    try {
+        if (!sessionStorage.getItem('sonamu_user_id') && localStorage.getItem('sonamu_google_auto_login') === '1') {
+            const savedUid = localStorage.getItem('sonamu_last_google_uid');
+            const cachedM = localStorage.getItem('sonamu_cached_members');
+            const mList = cachedM ? JSON.parse(cachedM) : ((typeof members !== 'undefined' && members) ? members : []);
+            const verifiedMember = savedUid ? mList.find(m => m && m.googleUid === savedUid) : null;
+            if (verifiedMember && typeof window.finalizeMemberLogin === 'function') {
+                window.finalizeMemberLogin(verifiedMember, true);
+            }
+        }
+    } catch (e) {}
+
     window.startCloudSync();
     
     // [비상 탈출] 인증 성공 후 5초가 지났는데도 오버레이가 안 사라지면 강제 제거
