@@ -221,18 +221,18 @@ window.updateUI = () => {
         window._lastUIRole = r;
         document.body.className = 'antialiased text-slate-900';
         if(r) {
-            if(r==='master') document.body.classList.add('is-master'); 
+            if(r==='master' || r==='프로그램 관리자') document.body.classList.add('is-master'); 
             if(r==='파트너') document.body.classList.add('is-partner');
             if(r==='준회원') document.body.classList.add('is-temp');
-            if(['master','회장','총무','감독'].includes(r)) document.body.classList.add('is-admin', 'is-expense-admin');
-            if(['master','회장','총무'].includes(r)) document.body.classList.add('is-finance-admin');
-            if(['master','회장','총무','감독','코치','플레잉코치'].includes(r)) document.body.classList.add('is-team-admin');
-            if(['master','회장','총무','감독'].includes(r)) document.body.classList.add('is-notice-admin');
+            if(['master','프로그램 관리자','회장','총무','감독'].includes(r)) document.body.classList.add('is-admin', 'is-expense-admin');
+            if(['master','프로그램 관리자','회장','총무'].includes(r)) document.body.classList.add('is-finance-admin');
+            if(['master','프로그램 관리자','회장','총무','감독','코치','플레잉코치'].includes(r)) document.body.classList.add('is-team-admin');
+            if(['master','프로그램 관리자','회장','총무','감독'].includes(r)) document.body.classList.add('is-notice-admin');
         }
 
         // [추가] 마스터/파트너/준회원 전용 요소 통합 관리
         document.querySelectorAll('.master-only').forEach(e => {
-            if(r === 'master') e.classList.remove('hidden');
+            if(r === 'master' || r === '프로그램 관리자') e.classList.remove('hidden');
             else e.classList.add('hidden');
         });
         document.querySelectorAll('.partner-hidden').forEach(e => {
@@ -278,6 +278,7 @@ window.updateUI = () => {
         else if(m.role === '회장') suffix = '(회)';
         else if(m.role === '감독') suffix = '(감)';
         else if(m.role === '총무') suffix = '(총)';
+        else if(m.role === '프로그램 관리자') suffix = '(관)';
         else if(m.role === '감사') suffix = '(사)';
         else if(m.role === '코치') suffix = '(코)';
         else if(m.role === '플레잉코치') suffix = '(플)';
@@ -291,7 +292,7 @@ window.updateUI = () => {
     const masterSettings = window.$('master-mileage-settings');
     const masterRecovery = window.$('master-recovery-btn');
     if(masterSettings) {
-        if(uid === 'master') { masterSettings.classList.remove('hidden'); if(masterRecovery) masterRecovery.classList.remove('hidden'); }
+        if(uid === 'master' || r === '프로그램 관리자') { masterSettings.classList.remove('hidden'); if(masterRecovery) masterRecovery.classList.remove('hidden'); }
         else { masterSettings.classList.add('hidden'); if(masterRecovery) masterRecovery.classList.add('hidden'); }
     }
 

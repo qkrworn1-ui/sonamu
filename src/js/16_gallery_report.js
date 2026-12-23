@@ -12,7 +12,7 @@ window.openLuckMileageModal = () => {
         const saveBtn = document.querySelector('button[onclick="window.updateLuckMileageSetting()"]');
         const redrawBtn = document.querySelector('button[onclick="window.redrawLuckMileage()"]');
 
-        const isMaster = r === 'master';
+        const isMaster = r === 'master' || r === '프로그램 관리자';
         const isAdmin = ['회장', '감독', '총무'].includes(r);
 
         if (dateInput) {
@@ -51,7 +51,7 @@ window.closeLuckMileageModal = () => {
 
 window.updateLuckMileageSetting = async () => {
     const r = sessionStorage.getItem('sonamu_user_role');
-    if (!['master', '회장', '감독', '총무'].includes(r)) return window.showAlert("권한이 없습니다.");
+    if (!['master', '프로그램 관리자', '회장', '감독', '총무'].includes(r)) return window.showAlert("권한이 없습니다.");
 
     const valAmt = parseInt(window.$('input-luck-mileage')?.value || '10');
     const valCnt = parseInt(window.$('input-luck-count')?.value || '2');
@@ -62,7 +62,7 @@ window.updateLuckMileageSetting = async () => {
     
     // 시작일 변경 시 처리
     if (valStart !== mileageStartDate) {
-        if (r !== 'master') return window.showAlert("마일리지 시작일 변경은 마스터만 가능합니다.");
+        if (r !== 'master' && r !== '프로그램 관리자') return window.showAlert("마일리지 시작일 변경은 마스터/프로그램 관리자만 가능합니다.");
 
         window.showConfirm(`마일리지 시작일을 [${valStart}]로 변경하시겠습니까?\n\n⚠️ 주의: 시작일 이전의 모든 이적 데이터(수동 조정 점수 및 보너스)가 완전히 삭제되며, 이 날짜 이후의 활동기록으로만 점수가 재계산됩니다.`, async () => {
             luckMileageAmount = valAmt;
@@ -95,7 +95,7 @@ window.updateLuckMileageSetting = async () => {
 // [신규] 마일리지 재추첨 및 기존 당첨 포인트 회수 로직
 window.redrawLuckMileage = () => {
     const r = sessionStorage.getItem('sonamu_user_role');
-    if (!['master', '회장', '감독', '총무'].includes(r)) return window.showAlert("권한이 없습니다.");
+    if (!['master', '프로그램 관리자', '회장', '감독', '총무'].includes(r)) return window.showAlert("권한이 없습니다.");
     if (luckMileageAmount === 0) {
         return window.showAlert("행운 마일리지 금액이 0으로 설정되어 있어 추첨을 진행할 수 없습니다.");
     }
@@ -554,7 +554,7 @@ window.selectAllRecovery = (checked) => {
 };
 
 window.batchRecoverMileage = async () => {
-    if (sessionStorage.getItem('sonamu_user_id') !== 'master') return window.showAlert("마스터 권한이 필요합니다.");
+    if (sessionStorage.getItem('sonamu_user_id') !== 'master' && sessionStorage.getItem('sonamu_user_role') !== '프로그램 관리자') return window.showAlert("마스터/프로그램 관리자 권한이 필요합니다.");
     const date = window.$('recovery-date')?.value;
     const pts = parseInt(window.$('recovery-pts')?.value || '5');
     if (!date) return window.showAlert("날짜를 선택해주세요.");

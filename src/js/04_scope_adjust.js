@@ -1,10 +1,11 @@
 // --- [2. 권한 및 모달 로직] ---
-window.isFullAdmin = () => ['master','회장','총무','감독'].includes(sessionStorage.getItem('sonamu_user_role'));
-window.isFinanceAdmin = () => ['master','회장','총무'].includes(sessionStorage.getItem('sonamu_user_role'));
-window.isExpenseAdmin = () => ['master','회장','총무','감독'].includes(sessionStorage.getItem('sonamu_user_role'));
-window.isTeamAdmin = () => ['master','회장','총무','감독','코치','플레잉코치'].includes(sessionStorage.getItem('sonamu_user_role'));
-window.isNoticeAdmin = () => ['master','회장','총무','감독'].includes(sessionStorage.getItem('sonamu_user_role'));
-window.isVotingAdmin = () => ['master','회장','총무','감독','코치','플레잉코치'].includes(sessionStorage.getItem('sonamu_user_role'));
+window.isProgramAdmin = () => ['master','프로그램 관리자'].includes(sessionStorage.getItem('sonamu_user_role'));
+window.isFullAdmin = () => ['master','프로그램 관리자','회장','총무','감독'].includes(sessionStorage.getItem('sonamu_user_role'));
+window.isFinanceAdmin = () => ['master','프로그램 관리자','회장','총무'].includes(sessionStorage.getItem('sonamu_user_role'));
+window.isExpenseAdmin = () => ['master','프로그램 관리자','회장','총무','감독'].includes(sessionStorage.getItem('sonamu_user_role'));
+window.isTeamAdmin = () => ['master','프로그램 관리자','회장','총무','감독','코치','플레잉코치'].includes(sessionStorage.getItem('sonamu_user_role'));
+window.isNoticeAdmin = () => ['master','프로그램 관리자','회장','총무','감독'].includes(sessionStorage.getItem('sonamu_user_role'));
+window.isVotingAdmin = () => ['master','프로그램 관리자','회장','총무','감독','코치','플레잉코치'].includes(sessionStorage.getItem('sonamu_user_role'));
 
 window.showAlert = (msg, title="알림") => { const c=window.$('dialog-modal'); if(c) { window.setText('dialog-title', title); window.setText('dialog-message', msg); window.$('dialog-input').classList.add('hidden'); window.$('dialog-btn-cancel')?.classList.add('hidden'); const b=window.$('dialog-btn-confirm'); if(b) b.onclick=window.closeAlert; c.classList.remove('hidden'); c.classList.add('flex'); setTimeout(()=>{ c.classList.add('opacity-100'); window.$('dialog-content')?.classList.add('scale-100'); },10); } else alert(msg); };
 window.closeAlert = () => { const c=window.$('dialog-modal'); if(!c) return; c.classList.remove('opacity-100'); window.$('dialog-content')?.classList.remove('scale-100'); setTimeout(()=>{ c.classList.add('hidden'); c.classList.remove('flex'); },200); };

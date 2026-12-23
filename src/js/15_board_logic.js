@@ -2,7 +2,7 @@
 
 // [시스템] 마일리지 전수 조사 및 실시간 동기화 (Ongoing + Historical)
 window.syncMileageHistory = async () => {
-    if (sessionStorage.getItem('sonamu_user_id') !== 'master') return window.showAlert("마스터 계정만 접근 가능합니다.");
+    if (sessionStorage.getItem('sonamu_user_id') !== 'master' && sessionStorage.getItem('sonamu_user_role') !== '프로그램 관리자') return window.showAlert("마스터/프로그램 관리자 계정만 접근 가능합니다.");
     
     window.showConfirm("전체 회원의 마일리지를 활동 이력 기반으로 정밀 재계산하시겠습니까?\n\n(참고: 시작일 이전의 데이터는 합계에서 제외됩니다)", async () => {
         if(window.isSavingData) return; window.isSavingData = true;

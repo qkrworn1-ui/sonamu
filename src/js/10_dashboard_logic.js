@@ -388,7 +388,7 @@ window.updateDashboard = () => {
     const role = sessionStorage.getItem('sonamu_user_role');
     const luckBtnContainer = window.$('admin-luck-setting-btn-container');
     if (luckBtnContainer) {
-        if (['회장', '감독', '총무', 'master'].includes(role)) {
+        if (['회장', '감독', '총무', '프로그램 관리자', 'master'].includes(role)) {
             luckBtnContainer.classList.remove('hidden');
             // 입력 필드 초기화 (모달용)
             window.setVal('input-luck-mileage', typeof luckMileageAmount === 'number' ? luckMileageAmount : 10);
@@ -2910,7 +2910,7 @@ window.renderWelcomeModalContent = (user, feeInfo, pendingMatch, pendingSurvey) 
     let badgeCls = 'bg-blue-400 text-slate-950';
     if (user.role === '파트너') badgeCls = 'bg-pink-400 text-slate-950';
     else if (user.role === '준회원') badgeCls = 'bg-teal-400 text-slate-950';
-    else if (['회장', '감독', '총무'].includes(user.role)) badgeCls = 'bg-purple-400 text-white';
+    else if (['회장', '감독', '총무', '프로그램 관리자'].includes(user.role)) badgeCls = 'bg-purple-400 text-white';
 
     // 1. 회비 안내 섹션 (면제 또는 완납 시 100% 완전 삭제, 반투명 글래스 테마)
     let feeHtml = '';

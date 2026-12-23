@@ -734,7 +734,7 @@ window.editMember = id => {
     const stats = window.getMemberStats(m.id, "");
     const tm = (parseFloat(m.score)||0) + stats.pts + bTot;
     
-    if (uId === 'master') {
+    if (uId === 'master' || uRole === '프로그램 관리자') {
         if(scoreContainer) scoreContainer.classList.remove('hidden');
         if(bonusContainer) bonusContainer.classList.add('hidden');
         if(disp) {
@@ -777,7 +777,7 @@ window.addOrUpdateMember = async () => {
     const cy = window.getTodayString().substring(0,4);
     
     let newBonus = 0;
-    if (editingMemberId && ['회장', '감독', '총무'].includes(uRole) && uId !== 'master') {
+    if (editingMemberId && ['회장', '감독', '총무'].includes(uRole) && uId !== 'master' && uRole !== '프로그램 관리자') {
         newBonus = parseInt(window.$('m-bonus')?.value) || 0;
         if(newBonus !== 0) {
             if (newBonus > 20) {
@@ -814,7 +814,7 @@ window.addOrUpdateMember = async () => {
                 m[k] = existingMember[k] || '';
             });
         }
-        if(uId !== 'master') m.score = existingMember.score || 0;
+        if(uId !== 'master' && uRole !== '프로그램 관리자') m.score = existingMember.score || 0;
         m.bonuses = existingMember.bonuses || [];
         if (newBonus > 0) {
             m.bonuses.push({ year: cy, amount: newBonus, givenById: uId, givenByRole: uRole, timestamp: Date.now() });

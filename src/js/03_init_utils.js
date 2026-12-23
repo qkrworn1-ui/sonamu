@@ -61,7 +61,7 @@ let user=null, currentVoteTeamId=null, currentVotePostId=null, currentVoteAnonId
 let isShowingTrash={ member:false, income:false, expense:false }, isShowingClosedDues=false, isShowingPartners=false, isShowingEndedPosts=false, showOnlyRegularAct = true;
 const roleColors = { 
     '회장':'#ef4444', '총무':'#3b82f6', '감독':'#8b5cf6', '코치':'#f59e0b', '플레잉코치':'#0ea5e9', 
-    '파트너':'#ec4899', '준회원':'#94a3b8', '감사':'#06b6d4', '고문':'#6b7280', '일반회원':'#3b82f6', 'master':'#000000' 
+    '파트너':'#ec4899', '준회원':'#94a3b8', '감사':'#06b6d4', '고문':'#6b7280', '일반회원':'#3b82f6', '프로그램 관리자':'#0f172a', 'master':'#000000' 
 };
 window.getDivisionBadgeClass = (div) => {
     switch (div) {

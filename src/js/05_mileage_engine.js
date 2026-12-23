@@ -83,7 +83,7 @@ window.getDayOfWeek = (dateStr) => {
 };
 window.getRepeatLabel = e => { const d=['일','월','화','수','목','금','토']; if(e.repeatMode==='weekly'&&e.repeatData) return `(매주 ${e.repeatData.map(x=>d[x]).join(',')})`; if(e.repeatMode==='monthly'&&e.repeatData) return `(매월 ${e.repeatData.week===5?'마지막':e.repeatData.week+'째'}주 ${d[e.repeatData.day]})`; return ''; };
 window.getSortedMembers = (list = members) => {
-    const roleOrder = { '회장':1, '감독':2, '총무':3, '감사':4, '코치':5, '플레잉코치':6, '고문':7, '일반회원':8, '준회원':9, '파트너':10 };
+    const roleOrder = { '회장':1, '감독':2, '총무':3, '프로그램 관리자':4, '감사':5, '코치':6, '플레잉코치':7, '고문':8, '일반회원':9, '준회원':10, '파트너':11 };
     return [...(list||[])].filter(Boolean).sort((a,b) => (roleOrder[a.role]||99) - (roleOrder[b.role]||99) || String(a.name||'').localeCompare(String(b.name||'')));
 };
 

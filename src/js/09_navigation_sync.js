@@ -674,7 +674,7 @@ window.startCloudSync = async () => {
 };
 
 window.cleanupOldData = () => {
-    if (sessionStorage.getItem('sonamu_user_id') !== 'master') return window.showAlert("마스터 권한이 필요합니다.");
+    if (sessionStorage.getItem('sonamu_user_id') !== 'master' && sessionStorage.getItem('sonamu_user_role') !== '프로그램 관리자') return window.showAlert("마스터/프로그램 관리자 권한이 필요합니다.");
     const yr=new Date().getFullYear()-3, cut=`${yr}-12-31`;
     window.showConfirm(`${yr}년 이전 데이터 정리?`, async ()=>{
         const ot=[], kt=[]; let oi=0, oe=0;
