@@ -1304,7 +1304,7 @@ window._buildMemberCardCanvas = async (memberId) => {
     const [logoImg, kjaImg, photoImg] = await Promise.all([
         window._loadImageSafeForCanvas('assets/images/logo_sonamu.jpg'),
         window._loadImageSafeForCanvas('assets/images/logo_kja.png'),
-        window._loadImageSafeForCanvas(m.photoUrl)
+        window._loadImageSafeForCanvas(m.photoThumbData || m.photoUrl)
     ]);
 
     if (logoImg) {
@@ -1458,6 +1458,13 @@ window.saveMemberCardImage = async () => {
     }
     if (wrap) wrap.classList.remove('hidden');
 
+    if (window._lastMemberCardPhotoCorsBlocked) {
+        if (wrap) wrap.classList.add('hidden');
+        window.toggleMemberCardCaptureMode(true);
+        if (window.showToast) window.showToast('서버 스토리지 CORS 미설정으로 사진 합성이 제한되어 캡처용 화면을 열었습니다. (화면 캡처 또는 인쇄/PDF 이용)');
+        return;
+    }
+
     try {
         const a = document.createElement('a');
         a.download = `소나무회원카드_${m.name || '회원'}.png`;
@@ -1467,11 +1474,7 @@ window.saveMemberCardImage = async () => {
         document.body.removeChild(a);
     } catch (e) {}
 
-    if (window.showToast) {
-        window.showToast(window._lastMemberCardPhotoCorsBlocked
-            ? '스토리지 CORS 제한으로 사진이 제외되었습니다. 인쇄/PDF 또는 캡처용 화면을 이용해 주세요.'
-            : '회원카드 이미지가 생성되었습니다.');
-    }
+    if (window.showToast) window.showToast('회원카드 이미지가 생성되었습니다. (모바일은 아래 이미지를 길게 눌러 저장)');
 };
 
 window.shareMemberCardImage = async () => {
