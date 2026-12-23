@@ -1043,7 +1043,8 @@
                 left: 50% !important;
                 top: 50% !important;
                 transform: translate(-50%, -50%) !important;
-                width: 96mm !important;
+                width: 88mm !important;
+                max-width: 88mm !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
                 box-shadow: none !important;
