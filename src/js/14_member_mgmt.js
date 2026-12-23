@@ -1117,20 +1117,17 @@ window._renderMemberCardView = (memberId) => {
     if (!m || !card) return;
 
     const isDark = window._memberCardTheme !== 'light';
-    const frame = window.getPositionFrameMeta ? window.getPositionFrameMeta(m.position) : { grad: 'from-slate-500 to-slate-700', label: '' };
+    const frame = window.getPositionFrameMeta ? window.getPositionFrameMeta(m.position) : { grad: 'from-rose-500 to-amber-500', label: '' };
     const backNoStr = m.backNo ? `#${m.backNo}` : '#--';
-    const joinStr = m.joinDate ? String(m.joinDate).replace(/-/g, '.') : '-';
-    const memberNo = `SNM-${(m.joinDate ? String(m.joinDate).slice(0, 4) : new Date().getFullYear())}-${m.backNo ? String(m.backNo).padStart(3, '0') : '000'}`;
-    const statusText = m.status || '활동중';
-    const posText = [m.position || '포지션 미지정', m.division || ''].filter(Boolean).join(' · ');
-    const assocStatus = m.jokguAssocMember ? '협회 정식등록' : '클럽 정회원';
-    const sizeText = [m.uniformSize, m.windbreakerSize].filter(Boolean).join(' / ') || '-';
-    const roleColor = (typeof roleColors !== 'undefined' && roleColors[m.role]) ? roleColors[m.role] : '#2563eb';
+    const memberNo = `SNM-${m.backNo ? String(m.backNo).padStart(3, '0') : '000'}`;
+    const posText = [m.position || '소나무 족구단', m.division || ''].filter(Boolean).join(' · ');
+    const assocBadge = m.jokguAssocMember ? '대한족구협회 정식 등록 선수' : '대한족구협회 · 구리시족구협회 공식 회원';
+    const roleColor = (typeof roleColors !== 'undefined' && roleColors[m.role]) ? roleColors[m.role] : '#dc2626';
     const showRole = m.role && m.role !== '일반회원';
 
     card.className = isDark
-        ? 'relative w-full max-w-[340px] overflow-hidden rounded-[2rem] p-5 shadow-2xl border transition-all bg-gradient-to-b from-neutral-950 via-zinc-900 to-slate-950 border-red-500/35 text-white'
-        : 'relative w-full max-w-[340px] overflow-hidden rounded-[2rem] p-5 shadow-xl border-2 transition-all bg-gradient-to-b from-white via-slate-50 to-blue-50/40 border-slate-300 text-slate-900';
+        ? 'relative w-full max-w-[340px] overflow-hidden rounded-[2rem] p-6 shadow-2xl border transition-all bg-gradient-to-br from-neutral-950 via-zinc-900 to-black border-red-500/40 text-white'
+        : 'relative w-full max-w-[340px] overflow-hidden rounded-[2rem] p-6 shadow-xl border-2 transition-all bg-gradient-to-br from-white via-slate-50 to-blue-50/60 border-slate-300 text-slate-900';
 
     let avatarInner = '';
     if (m.photoUrl) {
@@ -1145,61 +1142,58 @@ window._renderMemberCardView = (memberId) => {
         avatarInner = `<button type="button" onclick="window.openMemberAvatarZoom('${m.id}')" title="사진만 크게 보기" class="relative w-full h-full rounded-full overflow-hidden bg-zinc-800 block cursor-pointer">${imgTag}</button>`;
     } else {
         const initial = m.name ? window.escapeHtml(String(m.name).trim().charAt(0)) : '?';
-        avatarInner = `<div class="w-full h-full rounded-full ${isDark ? 'bg-zinc-800 text-white' : 'bg-slate-100 text-slate-800'} flex items-center justify-center text-3xl font-black">${initial}</div>`;
+        avatarInner = `<div class="w-full h-full rounded-full ${isDark ? 'bg-zinc-800 text-white' : 'bg-slate-100 text-slate-800'} flex items-center justify-center text-4xl font-black">${initial}</div>`;
     }
 
-    const metaBoxCls = isDark ? 'bg-white/5 border border-white/10 rounded-xl py-2 px-1.5' : 'bg-white border border-slate-200 rounded-xl py-2 px-1.5 shadow-xs';
-    const metaLblCls = isDark ? 'text-[9px] font-bold text-zinc-400' : 'text-[9px] font-bold text-slate-500';
-
     card.innerHTML = `
-        <div class="pointer-events-none select-none absolute -right-4 top-28 text-[110px] font-black italic leading-none ${isDark ? 'opacity-[0.06] text-red-500' : 'opacity-[0.06] text-blue-600'}">${window.escapeHtml(backNoStr)}</div>
-        <!-- 상단 명찰 스트랩 홀 포인트 -->
-        <div class="flex justify-center mb-3 relative z-10">
-            <div class="w-14 h-2 rounded-full ${isDark ? 'bg-zinc-800 border border-white/15' : 'bg-slate-200 border border-slate-300'}"></div>
+        <!-- 배경 글로우 & 대각선 스포츠 악센트 -->
+        <div class="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl ${isDark ? 'bg-red-600/20' : 'bg-blue-500/15'}"></div>
+        <div class="pointer-events-none absolute -bottom-16 -left-16 w-48 h-48 rounded-full blur-3xl ${isDark ? 'bg-amber-500/10' : 'bg-indigo-500/10'}"></div>
+        <div class="pointer-events-none select-none absolute -right-3 top-24 text-[124px] font-black italic leading-none tracking-tighter ${isDark ? 'opacity-[0.07] text-white' : 'opacity-[0.06] text-slate-900'}">${window.escapeHtml(backNoStr)}</div>
+
+        <!-- 상단 명찰 스트랩 홀 -->
+        <div class="flex justify-center mb-4 relative z-10">
+            <div class="w-16 h-2.5 rounded-full ${isDark ? 'bg-zinc-800 border border-white/15 shadow-inner' : 'bg-slate-200 border border-slate-300 shadow-inner'}"></div>
         </div>
-        <!-- 클럽 & 협회 헤더 -->
-        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b ${isDark ? 'border-white/10' : 'border-slate-200'} relative z-10">
-            <div class="flex items-center gap-2 min-w-0">
-                <img src="assets/images/logo_sonamu.jpg" alt="소나무 로고" class="w-9 h-9 rounded-full object-cover ring-2 ${isDark ? 'ring-red-500/70' : 'ring-blue-600/40'} shrink-0" onerror="this.style.display='none'">
+
+        <!-- 클럽 · 협회 헤더 -->
+        <div class="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b ${isDark ? 'border-white/10' : 'border-slate-200'} relative z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <img src="assets/images/logo_sonamu.jpg" alt="소나무 로고" class="w-10 h-10 rounded-full object-cover ring-2 ${isDark ? 'ring-red-500/80' : 'ring-blue-600/50'} shrink-0 shadow-md" onerror="this.style.display='none'">
                 <div class="min-w-0">
-                    <div class="text-xs font-black tracking-tight truncate">소나무 족구단</div>
-                    <div class="text-[8px] font-black tracking-widest uppercase ${isDark ? 'text-rose-400' : 'text-blue-600'}">SONAMU JOKGU CLUB</div>
+                    <div class="text-sm font-black tracking-tight truncate">소나무 족구단</div>
+                    <div class="text-[9px] font-black tracking-[0.2em] uppercase ${isDark ? 'text-rose-400' : 'text-blue-600'}">SONAMU JOKGU</div>
                 </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <img src="assets/images/logo_kja.png" alt="대한족구협회" class="w-7 h-7 object-contain rounded-md bg-white/90 p-0.5 shadow-xs" onerror="this.style.display='none'">
-                <span class="px-2 py-0.5 rounded-full text-[9px] font-black ${isDark ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${window.escapeHtml(statusText)}</span>
+                <img src="assets/images/logo_kja.png" alt="대한족구협회" class="w-8 h-8 object-contain rounded-lg bg-white p-0.5 shadow-sm" onerror="this.style.display='none'">
             </div>
         </div>
-        <!-- 공식 협회 인증 배너 -->
-        <div class="mb-4 px-2.5 py-1.5 rounded-xl text-center relative z-10 ${isDark ? 'bg-gradient-to-r from-red-600/20 via-rose-500/15 to-amber-500/20 border border-red-500/30 text-rose-200' : 'bg-gradient-to-r from-blue-600/10 via-indigo-500/10 to-emerald-500/10 border border-blue-200 text-blue-900'}">
-            <div class="text-[10px] font-black tracking-tight">🏅 대한족구협회 · 구리시족구협회 공식 가입 회원</div>
+
+        <!-- 공식 협회 인증 스트립 -->
+        <div class="mb-5 px-3 py-1.5 rounded-full text-center relative z-10 ${isDark ? 'bg-white/5 border border-amber-400/30 text-amber-200' : 'bg-blue-600/10 border border-blue-200 text-blue-900'}">
+            <div class="text-[10px] font-black tracking-tight">🏅 ${window.escapeHtml(assocBadge)}</div>
         </div>
-        <!-- 중앙 프로필 사진 & 명찰 성명 -->
-        <div class="flex flex-col items-center text-center relative z-10 mb-4">
-            <div class="relative mb-3">
-                <div class="w-28 h-28 rounded-full p-[3.5px] bg-gradient-to-tr ${frame.grad} shadow-xl">${avatarInner}</div>
-                <span class="absolute -bottom-1 -right-1 px-2.5 py-0.5 rounded-full text-xs font-black shadow-lg ${isDark ? 'bg-red-600 text-white ring-2 ring-zinc-900' : 'bg-blue-600 text-white ring-2 ring-white'}">${window.escapeHtml(backNoStr)}</span>
+
+        <!-- 중앙 대형 프로필 & 자신감 넘치는 타이포그래피 -->
+        <div class="flex flex-col items-center text-center relative z-10 mb-5">
+            <div class="relative mb-4">
+                <div class="w-32 h-32 rounded-full p-[4px] bg-gradient-to-tr ${frame.grad} shadow-2xl">${avatarInner}</div>
+                <span class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-3.5 py-0.5 rounded-full text-xs font-black tracking-wider shadow-lg whitespace-nowrap ${isDark ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white ring-2 ring-zinc-900' : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white ring-2 ring-white'}">${window.escapeHtml(backNoStr)}</span>
             </div>
-            <div class="flex items-center justify-center gap-1.5 flex-wrap">
-                <span class="text-2xl font-black tracking-tight">${window.escapeHtml(m.name || '')}</span>
-                ${showRole ? `<span class="px-2.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow-sm" style="background-color:${roleColor}">${window.escapeHtml(m.role)}</span>` : ''}
+            <div class="flex items-center justify-center gap-2 flex-wrap mt-1">
+                <span class="text-3xl font-black tracking-tight">${window.escapeHtml(m.name || '')}</span>
+                ${showRole ? `<span class="px-2.5 py-1 rounded-lg text-[11px] font-black text-white shadow-md" style="background-color:${roleColor}">${window.escapeHtml(m.role)}</span>` : ''}
             </div>
-            <div class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black ${isDark ? 'bg-white/10 text-zinc-200' : 'bg-slate-200/70 text-slate-700'}">
+            <div class="mt-2 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-black ${isDark ? 'bg-white/10 text-zinc-100 border border-white/10' : 'bg-slate-900 text-white'}">
                 <span>${window.escapeHtml(posText)}</span>
             </div>
-            <div class="mt-1.5 text-xs font-black ${isDark ? 'text-indigo-300' : 'text-indigo-600'}">${window.escapeHtml(m.phone || '-')}</div>
         </div>
-        <!-- 하단 3열 정보 -->
-        <div class="grid grid-cols-3 gap-1.5 pt-3 border-t ${isDark ? 'border-white/10' : 'border-slate-200'} text-center relative z-10 mb-3">
-            <div class="${metaBoxCls}"><div class="${metaLblCls}">가입일</div><div class="text-[11px] font-black mt-0.5">${window.escapeHtml(joinStr)}</div></div>
-            <div class="${metaBoxCls}"><div class="${metaLblCls}">협회자격</div><div class="text-[11px] font-black mt-0.5">${window.escapeHtml(assocStatus)}</div></div>
-            <div class="${metaBoxCls}"><div class="${metaLblCls}">유니폼/바람막이</div><div class="text-[11px] font-black mt-0.5 truncate">${window.escapeHtml(sizeText)}</div></div>
-        </div>
-        <!-- 공식 발급번호 푸터 -->
-        <div class="pt-2 border-t border-dashed ${isDark ? 'border-white/10 text-zinc-400' : 'border-slate-300 text-slate-500'} flex items-center justify-between text-[9px] font-black tracking-wider relative z-10">
-            <span>ID ${window.escapeHtml(memberNo)}</span>
-            <span>OFFICIAL PASS · GURI-SI</span>
+
+        <!-- 깔끔한 공식 명찰 푸터 -->
+        <div class="pt-3.5 border-t ${isDark ? 'border-white/10 text-zinc-400' : 'border-slate-200 text-slate-500'} flex items-center justify-between text-[10px] font-black tracking-widest uppercase relative z-10">
+            <span>GURI-SI · KJA</span>
+            <span class="${isDark ? 'text-rose-400' : 'text-blue-600'}">PASS ${window.escapeHtml(memberNo)}</span>
         </div>
     `;
 };
@@ -1246,20 +1240,19 @@ window._buildMemberCardCanvas = async (memberId) => {
     const m = (members || []).find(x => x && x.id === memberId);
     if (!m) return null;
     const isDark = window._memberCardTheme !== 'light';
-    const W = 1050, H = 1500;
+    const W = 1050, H = 1440;
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
 
-    // Background gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    const grad = ctx.createLinearGradient(0, 0, W, H);
     if (isDark) {
         grad.addColorStop(0, '#09090b');
-        grad.addColorStop(0.55, '#18181b');
+        grad.addColorStop(0.5, '#18181b');
         grad.addColorStop(1, '#020617');
     } else {
         grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.7, '#f8fafc');
+        grad.addColorStop(0.6, '#f8fafc');
         grad.addColorStop(1, '#eff6ff');
     }
     ctx.fillStyle = grad;
@@ -1267,22 +1260,21 @@ window._buildMemberCardCanvas = async (memberId) => {
     if (ctx.roundRect) ctx.roundRect(0, 0, W, H, 56); else ctx.rect(0, 0, W, H);
     ctx.fill();
 
-    ctx.strokeStyle = isDark ? 'rgba(239,68,68,0.4)' : '#cbd5e1';
+    ctx.strokeStyle = isDark ? 'rgba(239,68,68,0.45)' : '#cbd5e1';
     ctx.lineWidth = 6;
     ctx.stroke();
 
-    // Lanyard hole
+    // Lanyard punch hole
     ctx.fillStyle = isDark ? '#27272a' : '#e2e8f0';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(W / 2 - 90, 44, 180, 26, 13); else ctx.rect(W / 2 - 90, 44, 180, 26);
+    if (ctx.roundRect) ctx.roundRect(W / 2 - 96, 48, 192, 28, 14); else ctx.rect(W / 2 - 96, 48, 192, 28);
     ctx.fill();
 
-    // Watermark backNo
     const backNoStr = m.backNo ? `#${m.backNo}` : '#--';
-    ctx.fillStyle = isDark ? 'rgba(239,68,68,0.06)' : 'rgba(37,99,235,0.06)';
-    ctx.font = '900 320px sans-serif';
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)';
+    ctx.font = '900 360px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(backNoStr, W - 40, 680);
+    ctx.fillText(backNoStr, W - 30, 720);
     ctx.textAlign = 'left';
 
     const [logoImg, kjaImg, photoImg] = await Promise.all([
@@ -1291,64 +1283,50 @@ window._buildMemberCardCanvas = async (memberId) => {
         window._loadImageSafeForCanvas(m.photoUrl)
     ]);
 
-    // Header logos & club title
     if (logoImg) {
         ctx.save();
-        ctx.beginPath(); ctx.arc(116, 152, 48, 0, Math.PI * 2); ctx.clip();
-        ctx.drawImage(logoImg, 68, 104, 96, 96);
+        ctx.beginPath(); ctx.arc(118, 160, 50, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(logoImg, 68, 110, 100, 100);
         ctx.restore();
     }
     ctx.fillStyle = isDark ? '#ffffff' : '#0f172a';
-    ctx.font = '900 40px sans-serif';
-    ctx.fillText('소나무 족구단', logoImg ? 184 : 68, 146);
+    ctx.font = '900 42px sans-serif';
+    ctx.fillText('소나무 족구단', logoImg ? 188 : 68, 154);
     ctx.fillStyle = isDark ? '#fb7185' : '#2563eb';
-    ctx.font = '800 20px sans-serif';
-    ctx.fillText('SONAMU JOKGU CLUB', logoImg ? 184 : 68, 178);
+    ctx.font = '900 21px sans-serif';
+    ctx.fillText('SONAMU JOKGU', logoImg ? 188 : 68, 188);
 
     if (kjaImg) {
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(W - 280, 108, 80, 80, 16); else ctx.rect(W - 280, 108, 80, 80);
+        if (ctx.roundRect) ctx.roundRect(W - 156, 114, 88, 88, 20); else ctx.rect(W - 156, 114, 88, 88);
         ctx.fill();
-        ctx.drawImage(kjaImg, W - 272, 116, 64, 64);
+        ctx.drawImage(kjaImg, W - 148, 122, 72, 72);
     }
 
-    // Status pill
-    ctx.fillStyle = isDark ? 'rgba(16,185,129,0.2)' : '#ecfdf5';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(W - 186, 122, 120, 52, 26); else ctx.rect(W - 186, 122, 120, 52);
-    ctx.fill();
-    ctx.fillStyle = isDark ? '#6ee7b7' : '#047857';
-    ctx.font = '900 24px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(m.status || '활동중', W - 126, 156);
-    ctx.textAlign = 'left';
-
-    // Divider
     ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(64, 224); ctx.lineTo(W - 64, 224); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(64, 236); ctx.lineTo(W - 64, 236); ctx.stroke();
 
-    // Official KJA + Guri Association banner
-    ctx.fillStyle = isDark ? 'rgba(220,38,38,0.16)' : '#eff6ff';
+    const assocBadge = m.jokguAssocMember ? '대한족구협회 정식 등록 선수' : '대한족구협회 · 구리시족구협회 공식 회원';
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : '#eff6ff';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(64, 252, W - 128, 76, 22); else ctx.rect(64, 252, W - 128, 76);
+    if (ctx.roundRect) ctx.roundRect(64, 268, W - 128, 74, 37); else ctx.rect(64, 268, W - 128, 74);
     ctx.fill();
-    ctx.strokeStyle = isDark ? 'rgba(239,68,68,0.35)' : '#bfdbfe';
+    ctx.strokeStyle = isDark ? 'rgba(251,191,36,0.35)' : '#bfdbfe';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = isDark ? '#fecdd3' : '#1e3a8a';
+    ctx.fillStyle = isDark ? '#fde68a' : '#1e3a8a';
     ctx.font = '900 28px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🏅 대한족구협회 · 구리시족구협회 공식 가입 회원', W / 2, 300);
+    ctx.fillText(`🏅 ${assocBadge}`, W / 2, 315);
 
-    // Center circular profile photo
-    const cx = W / 2, cy = 540, r = 165;
+    const cx = W / 2, cy = 600, r = 195;
     const ringGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
     ringGrad.addColorStop(0, '#f43f5e');
     ringGrad.addColorStop(1, '#f59e0b');
     ctx.fillStyle = ringGrad;
-    ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r + 12, 0, Math.PI * 2); ctx.fill();
 
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
@@ -1360,81 +1338,48 @@ window._buildMemberCardCanvas = async (memberId) => {
         ctx.fillStyle = isDark ? '#27272a' : '#e2e8f0';
         ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
         ctx.fillStyle = isDark ? '#ffffff' : '#1e293b';
-        ctx.font = '900 130px sans-serif';
-        ctx.fillText((m.name || '?').charAt(0), cx, cy + 45);
+        ctx.font = '900 150px sans-serif';
+        ctx.fillText((m.name || '?').charAt(0), cx, cy + 52);
     }
     ctx.restore();
 
-    // Back number badge on avatar
+    // Centered backNo pill
     ctx.fillStyle = isDark ? '#dc2626' : '#2563eb';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(cx + 70, cy + 105, 118, 54, 27); else ctx.rect(cx + 70, cy + 105, 118, 54);
+    if (ctx.roundRect) ctx.roundRect(cx - 72, cy + 160, 144, 58, 29); else ctx.rect(cx - 72, cy + 160, 144, 58);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 32px sans-serif';
-    ctx.fillText(backNoStr, cx + 129, cy + 143);
+    ctx.font = '900 34px sans-serif';
+    ctx.fillText(backNoStr, cx, cy + 201);
 
-    // Name & role
+    // Bold Name & role
     const roleTag = (m.role && m.role !== '일반회원') ? `  [${m.role}]` : '';
     ctx.fillStyle = isDark ? '#ffffff' : '#0f172a';
-    ctx.font = '900 76px sans-serif';
-    ctx.fillText(`${m.name || ''}${roleTag}`, W / 2, 825);
+    ctx.font = '900 88px sans-serif';
+    ctx.fillText(`${m.name || ''}${roleTag}`, W / 2, 955);
 
-    // Position pill
-    const posText = [m.position || '포지션 미지정', m.division || ''].filter(Boolean).join(' · ');
-    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0';
+    const posText = [m.position || '소나무 족구단', m.division || ''].filter(Boolean).join(' · ');
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.1)' : '#0f172a';
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(W / 2 - 220, 862, 440, 64, 32); else ctx.rect(W / 2 - 220, 862, 440, 64);
+    if (ctx.roundRect) ctx.roundRect(W / 2 - 230, 1005, 460, 74, 37); else ctx.rect(W / 2 - 230, 1005, 460, 74);
     ctx.fill();
-    ctx.fillStyle = isDark ? '#e4e4e7' : '#334155';
-    ctx.font = '800 30px sans-serif';
-    ctx.fillText(posText, W / 2, 905);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 34px sans-serif';
+    ctx.fillText(posText, W / 2, 1054);
 
-    // Phone
-    ctx.fillStyle = isDark ? '#a5b4fc' : '#4f46e5';
-    ctx.font = '800 34px sans-serif';
-    ctx.fillText(m.phone || '-', W / 2, 982);
-
-    // Bottom 3-col metadata
-    const joinStr = m.joinDate ? String(m.joinDate).replace(/-/g, '.') : '-';
-    const assocStatus = m.jokguAssocMember ? '협회 정식등록' : '클럽 정회원';
-    const sizeText = [m.uniformSize, m.windbreakerSize].filter(Boolean).join(' / ') || '-';
-    const boxes = [
-        { label: '가입일', val: joinStr },
-        { label: '협회자격', val: assocStatus },
-        { label: '유니폼/바람막이', val: sizeText }
-    ];
-    boxes.forEach((b, idx) => {
-        const bx = 64 + idx * 314, by = 1070, bw = 294, bh = 180;
-        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : '#ffffff';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 28); else ctx.rect(bx, by, bw, bh);
-        ctx.fill();
-        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = isDark ? '#a1a1aa' : '#64748b';
-        ctx.font = '700 24px sans-serif';
-        ctx.fillText(b.label, bx + bw / 2, by + 68);
-        ctx.fillStyle = isDark ? '#ffffff' : '#0f172a';
-        ctx.font = '900 32px sans-serif';
-        ctx.fillText(b.val, bx + bw / 2, by + 130);
-    });
-
-    // Official pass footer
-    const memberNo = `SNM-${(m.joinDate ? String(m.joinDate).slice(0, 4) : new Date().getFullYear())}-${m.backNo ? String(m.backNo).padStart(3, '0') : '000'}`;
-    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.14)' : '#cbd5e1';
-    ctx.setLineDash([8, 8]);
-    ctx.beginPath(); ctx.moveTo(64, 1340); ctx.lineTo(W - 64, 1340); ctx.stroke();
-    ctx.setLineDash([]);
+    // Minimal confident footer
+    const memberNo = `SNM-${m.backNo ? String(m.backNo).padStart(3, '0') : '000'}`;
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(64, 1280); ctx.lineTo(W - 64, 1280); ctx.stroke();
 
     ctx.fillStyle = isDark ? '#a1a1aa' : '#64748b';
-    ctx.font = '800 24px sans-serif';
+    ctx.font = '900 26px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`ID ${memberNo}`, 68, 1412);
+    ctx.fillText('GURI-SI · KJA', 68, 1360);
     ctx.textAlign = 'right';
-    ctx.fillText('OFFICIAL PASS · GURI-SI JOKGU ASSOC.', W - 68, 1412);
+    ctx.fillStyle = isDark ? '#fb7185' : '#2563eb';
+    ctx.fillText(`PASS ${memberNo}`, W - 68, 1360);
     ctx.textAlign = 'left';
     return c;
 };
