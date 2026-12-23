@@ -1078,7 +1078,8 @@ window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9', textClass = 'text-xs') =
             const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
             imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" loading="lazy" class="w-full h-full object-cover" style="${pos}" onerror="this.style.display='none'">`;
         }
-        return `<button type="button" onclick="event.stopPropagation(); window.openMemberAvatarZoom('${m.id}')" class="relative inline-flex ${sizeClass} rounded-full ${padCls} bg-gradient-to-tr ${frame.grad} ${frame.glow} shrink-0 cursor-pointer hover:scale-105 transition-all" title="${window.escapeHtml(m.name)}${titlePos} 사진 확대">
+        const clickAttr = m.id ? `onclick="event.stopPropagation(); window.openMemberCardModal('${m.id}')"` : '';
+        return `<button type="button" ${clickAttr} class="relative inline-flex ${sizeClass} rounded-full ${padCls} bg-gradient-to-tr ${frame.grad} ${frame.glow} shrink-0 cursor-pointer hover:scale-105 transition-all" title="${window.escapeHtml(m.name)}${titlePos} 회원카드 보기">
             <span class="relative w-full h-full rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 border border-white dark:border-zinc-900 block">
                 ${imgTag}
             </span>
@@ -1086,10 +1087,310 @@ window.getMemberAvatarHtml = (m, sizeClass = 'w-9 h-9', textClass = 'text-xs') =
         </button>`;
     }
     const initial = m.name ? window.escapeHtml(String(m.name).trim().charAt(0)) : '?';
+    if (m.id) {
+        return `<button type="button" onclick="event.stopPropagation(); window.openMemberCardModal('${m.id}')" class="relative inline-flex ${sizeClass} rounded-full ${padCls} bg-gradient-to-tr ${frame.grad} ${frame.glow} shrink-0 cursor-pointer hover:scale-105 transition-all select-none" title="${window.escapeHtml(m.name || '')}${titlePos} 회원카드 보기">
+            <span class="w-full h-full rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 font-black ${textClass} flex items-center justify-center border border-white dark:border-zinc-900">${initial}</span>
+            ${badgeHtml}
+        </button>`;
+    }
     return `<div class="relative inline-flex ${sizeClass} rounded-full ${padCls} bg-gradient-to-tr ${frame.grad} ${frame.glow} shrink-0 select-none" title="${window.escapeHtml(m.name || '')}${titlePos}">
         <div class="w-full h-full rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 font-black ${textClass} flex items-center justify-center border border-white dark:border-zinc-900">${initial}</div>
         ${badgeHtml}
     </div>`;
+};
+
+window._memberCardTheme = 'dark';
+window._currentMemberCardId = null;
+
+window.setMemberCardTheme = (theme) => {
+    window._memberCardTheme = (theme === 'light') ? 'light' : 'dark';
+    const dBtn = window.$('mc-theme-dark');
+    const lBtn = window.$('mc-theme-light');
+    if (dBtn) dBtn.className = window._memberCardTheme === 'dark' ? 'px-2.5 py-1 rounded-lg text-[10px] font-black bg-neutral-900 text-white' : 'px-2.5 py-1 rounded-lg text-[10px] font-black text-slate-600 dark:text-zinc-300';
+    if (lBtn) lBtn.className = window._memberCardTheme === 'light' ? 'px-2.5 py-1 rounded-lg text-[10px] font-black bg-blue-600 text-white' : 'px-2.5 py-1 rounded-lg text-[10px] font-black text-slate-600 dark:text-zinc-300';
+    if (window._currentMemberCardId) window._renderMemberCardView(window._currentMemberCardId);
+};
+
+window._renderMemberCardView = (memberId) => {
+    const m = (members || []).find(x => x && x.id === memberId);
+    const card = window.$('member-card-printable');
+    if (!m || !card) return;
+
+    const isDark = window._memberCardTheme !== 'light';
+    const frame = window.getPositionFrameMeta ? window.getPositionFrameMeta(m.position) : { grad: 'from-slate-500 to-slate-700', label: '' };
+    const backNoStr = m.backNo ? `#${m.backNo}` : '#--';
+    const joinStr = m.joinDate ? String(m.joinDate).replace(/-/g, '.') : '-';
+    const memberNo = `NO. ${(m.joinDate ? String(m.joinDate).slice(0, 4) : new Date().getFullYear())}-${m.backNo ? String(m.backNo).padStart(3, '0') : '000'}`;
+    const statusText = m.status || '활동중';
+    const posText = [m.position || '포지션 미지정', m.division || ''].filter(Boolean).join(' · ');
+    const assocText = m.jokguAssocMember ? '등록회원' : '미등록';
+    const sizeText = [m.uniformSize, m.windbreakerSize].filter(Boolean).join(' / ') || '-';
+    const roleColor = (typeof roleColors !== 'undefined' && roleColors[m.role]) ? roleColors[m.role] : '#2563eb';
+    const showRole = m.role && m.role !== '일반회원';
+
+    card.className = isDark
+        ? 'relative overflow-hidden rounded-3xl p-5 shadow-2xl border transition-all bg-gradient-to-br from-neutral-950 via-zinc-900 to-slate-900 border-red-500/30 text-white'
+        : 'relative overflow-hidden rounded-3xl p-5 shadow-xl border-2 transition-all bg-white border-slate-200 text-slate-900';
+
+    let avatarInner = '';
+    if (m.photoUrl) {
+        let imgTag = '';
+        if (m.photoCrop && typeof m.photoCrop.w === 'number') {
+            const c = m.photoCrop;
+            imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" class="absolute pointer-events-none" style="max-width:none;width:${c.w}%;height:${c.h}%;left:${c.l}%;top:${c.t}%;">`;
+        } else {
+            const pos = m.photoPos ? `object-position: ${m.photoPos};` : '';
+            imgTag = `<img src="${m.photoUrl}" alt="${window.escapeHtml(m.name)}" class="w-full h-full object-cover" style="${pos}">`;
+        }
+        avatarInner = `<button type="button" onclick="window.openMemberAvatarZoom('${m.id}')" title="사진만 크게 보기" class="relative w-full h-full rounded-[13px] overflow-hidden bg-zinc-800 block cursor-pointer">${imgTag}</button>`;
+    } else {
+        const initial = m.name ? window.escapeHtml(String(m.name).trim().charAt(0)) : '?';
+        avatarInner = `<div class="w-full h-full rounded-[13px] ${isDark ? 'bg-zinc-800 text-white' : 'bg-slate-100 text-slate-800'} flex items-center justify-center text-2xl font-black">${initial}</div>`;
+    }
+
+    const metaBoxCls = isDark ? 'bg-white/5 rounded-xl py-2 px-1.5' : 'bg-slate-50 border border-slate-200 rounded-xl py-2 px-1.5';
+    const metaLblCls = isDark ? 'text-[10px] font-bold text-zinc-400' : 'text-[10px] font-bold text-slate-500';
+
+    card.innerHTML = `
+        <div class="pointer-events-none select-none absolute -right-2 -bottom-4 text-[88px] font-black italic leading-none ${isDark ? 'opacity-10 text-red-500' : 'opacity-10 text-blue-600'}">${window.escapeHtml(backNoStr)}</div>
+        <div class="flex items-center justify-between border-b ${isDark ? 'border-white/10' : 'border-slate-200'} pb-3 mb-4 relative z-10">
+            <div class="flex items-center gap-2.5">
+                <img src="assets/images/logo_sonamu.jpg" alt="소나무 로고" class="w-9 h-9 rounded-full object-cover ring-2 ${isDark ? 'ring-red-500/60' : 'ring-blue-500/40'} shrink-0" onerror="this.style.display='none'">
+                <div>
+                    <div class="text-xs font-black tracking-tight">소나무 족구단</div>
+                    <div class="text-[9px] font-bold tracking-widest uppercase ${isDark ? 'text-rose-400' : 'text-blue-600'}">SONAMU JOKGU CLUB</div>
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="text-[10px] font-black ${isDark ? 'text-zinc-300' : 'text-slate-500'}">${window.escapeHtml(memberNo)}</div>
+                <div class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-black ${isDark ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${window.escapeHtml(statusText)}</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 relative z-10 mb-4">
+            <div class="w-20 h-20 rounded-2xl p-[3px] bg-gradient-to-tr ${frame.grad} shrink-0 shadow-lg">${avatarInner}</div>
+            <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-sm font-black ${isDark ? 'text-rose-400' : 'text-blue-600'}">${window.escapeHtml(backNoStr)}</span>
+                    <span class="text-xl font-black tracking-tight truncate">${window.escapeHtml(m.name || '')}</span>
+                    ${showRole ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-black text-white" style="background-color:${roleColor}">${window.escapeHtml(m.role)}</span>` : ''}
+                </div>
+                <div class="text-xs font-bold ${isDark ? 'text-zinc-300' : 'text-slate-600'}">${window.escapeHtml(posText)}</div>
+                <div class="text-xs font-black ${isDark ? 'text-indigo-300' : 'text-indigo-600'}">${window.escapeHtml(m.phone || '-')}</div>
+            </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-3 border-t ${isDark ? 'border-white/10' : 'border-slate-200'} text-center relative z-10">
+            <div class="${metaBoxCls}"><div class="${metaLblCls}">가입일</div><div class="text-[11px] font-black mt-0.5">${window.escapeHtml(joinStr)}</div></div>
+            <div class="${metaBoxCls}"><div class="${metaLblCls}">족구협회</div><div class="text-[11px] font-black mt-0.5">${window.escapeHtml(assocText)}</div></div>
+            <div class="${metaBoxCls}"><div class="${metaLblCls}">유니폼/바람막이</div><div class="text-[11px] font-black mt-0.5 truncate">${window.escapeHtml(sizeText)}</div></div>
+        </div>
+    `;
+};
+
+window.openMemberCardModal = (memberId) => {
+    const m = (members || []).find(x => x && x.id === memberId);
+    const modal = window.$('member-card-modal');
+    if (!m || !modal) return;
+    window._currentMemberCardId = memberId;
+    const savedWrap = window.$('member-card-saved-img-wrap');
+    if (savedWrap) savedWrap.classList.add('hidden');
+    window.setMemberCardTheme(window._memberCardTheme || 'dark');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) window.lucide.createIcons();
+};
+
+window.closeMemberCardModal = () => {
+    const modal = window.$('member-card-modal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+};
+
+window.printMemberCard = () => {
+    document.body.classList.add('printing-member-card');
+    setTimeout(() => {
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-member-card'), 500);
+    }, 50);
+};
+
+window._loadImageSafeForCanvas = (src) => new Promise((resolve) => {
+    if (!src) return resolve(null);
+    let done = false;
+    const finish = (res) => { if (!done) { done = true; resolve(res); } };
+    const timer = setTimeout(() => finish(null), 1500);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { clearTimeout(timer); finish(img); };
+    img.onerror = () => { clearTimeout(timer); finish(null); };
+    img.src = src;
+});
+
+window._buildMemberCardCanvas = async (memberId) => {
+    const m = (members || []).find(x => x && x.id === memberId);
+    if (!m) return null;
+    const isDark = window._memberCardTheme !== 'light';
+    const c = document.createElement('canvas');
+    c.width = 960; c.height = 580;
+    const ctx = c.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 960, 580);
+    if (isDark) { grad.addColorStop(0, '#09090b'); grad.addColorStop(1, '#1e293b'); }
+    else { grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#f8fafc'); }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(0, 0, 960, 580, 40); else ctx.rect(0, 0, 960, 580);
+    ctx.fill();
+
+    ctx.strokeStyle = isDark ? 'rgba(239,68,68,0.35)' : '#cbd5e1';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    const backNoStr = m.backNo ? `#${m.backNo}` : '#--';
+    ctx.fillStyle = isDark ? 'rgba(239,68,68,0.12)' : 'rgba(37,99,235,0.08)';
+    ctx.font = '900 190px sans-serif';
+    ctx.fillText(backNoStr, 600, 520);
+
+    const [logoImg, photoImg] = await Promise.all([
+        window._loadImageSafeForCanvas('assets/images/logo_sonamu.jpg'),
+        window._loadImageSafeForCanvas(m.photoUrl)
+    ]);
+
+    if (logoImg) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(82, 74, 32, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(logoImg, 50, 42, 64, 64);
+        ctx.restore();
+    }
+
+    ctx.fillStyle = isDark ? '#ffffff' : '#0f172a';
+    ctx.font = '900 28px sans-serif';
+    ctx.fillText('소나무 족구단', logoImg ? 130 : 50, 72);
+    ctx.fillStyle = isDark ? '#fb7185' : '#2563eb';
+    ctx.font = '700 15px sans-serif';
+    ctx.fillText('SONAMU JOKGU CLUB · OFFICIAL MEMBER', logoImg ? 130 : 50, 98);
+
+    const joinStr = m.joinDate ? String(m.joinDate).replace(/-/g, '.') : '-';
+    const memberNo = `NO. ${(m.joinDate ? String(m.joinDate).slice(0, 4) : new Date().getFullYear())}-${m.backNo ? String(m.backNo).padStart(3, '0') : '000'}`;
+    ctx.fillStyle = isDark ? '#d4d4d8' : '#475569';
+    ctx.font = '800 18px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${memberNo} · ${m.status || '활동중'}`, 910, 78);
+    ctx.textAlign = 'left';
+
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.12)' : '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(50, 128); ctx.lineTo(910, 128); ctx.stroke();
+
+    // Avatar box
+    const ax = 50, ay = 165, aw = 180, ah = 180;
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(ax, ay, aw, ah, 28); else ctx.rect(ax, ay, aw, ah);
+    ctx.clip();
+    if (photoImg) {
+        const scale = Math.max(aw / photoImg.width, ah / photoImg.height);
+        const dw = photoImg.width * scale, dh = photoImg.height * scale;
+        ctx.drawImage(photoImg, ax + (aw - dw) / 2, ay + (ah - dh) / 2, dw, dh);
+    } else {
+        ctx.fillStyle = isDark ? '#27272a' : '#e2e8f0';
+        ctx.fillRect(ax, ay, aw, ah);
+        ctx.fillStyle = isDark ? '#ffffff' : '#1e293b';
+        ctx.font = '900 72px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText((m.name || '?').charAt(0), ax + aw / 2, ay + ah / 2 + 24);
+        ctx.textAlign = 'left';
+    }
+    ctx.restore();
+
+    // Text details
+    const tx = 262;
+    ctx.fillStyle = isDark ? '#fb7185' : '#2563eb';
+    ctx.font = '900 30px sans-serif';
+    ctx.fillText(backNoStr, tx, 215);
+
+    const roleTag = (m.role && m.role !== '일반회원') ? ` (${m.role})` : '';
+    ctx.fillStyle = isDark ? '#ffffff' : '#0f172a';
+    ctx.font = '900 44px sans-serif';
+    ctx.fillText(`${m.name || ''}${roleTag}`, tx + ctx.measureText(backNoStr + ' ').width + 14, 215);
+
+    const posText = [m.position || '포지션 미지정', m.division || ''].filter(Boolean).join(' · ');
+    ctx.fillStyle = isDark ? '#d4d4d8' : '#475569';
+    ctx.font = '700 24px sans-serif';
+    ctx.fillText(posText, tx, 268);
+
+    ctx.fillStyle = isDark ? '#a5b4fc' : '#4f46e5';
+    ctx.font = '800 24px sans-serif';
+    ctx.fillText(m.phone || '-', tx, 314);
+
+    // Bottom grid
+    const assocText = m.jokguAssocMember ? '등록회원' : '미등록';
+    const sizeText = [m.uniformSize, m.windbreakerSize].filter(Boolean).join(' / ') || '-';
+    const boxes = [
+        { label: '가입일', val: joinStr },
+        { label: '족구협회', val: assocText },
+        { label: '유니폼/바람막이', val: sizeText }
+    ];
+    boxes.forEach((b, idx) => {
+        const bx = 50 + idx * 292, by = 408, bw = 276, bh = 112;
+        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 20); else ctx.rect(bx, by, bw, bh);
+        ctx.fill();
+        ctx.fillStyle = isDark ? '#a1a1aa' : '#64748b';
+        ctx.font = '700 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, bx + bw / 2, by + 42);
+        ctx.fillStyle = isDark ? '#ffffff' : '#0f172a';
+        ctx.font = '900 24px sans-serif';
+        ctx.fillText(b.val, bx + bw / 2, by + 84);
+    });
+    ctx.textAlign = 'left';
+    return c;
+};
+
+window.saveMemberCardImage = async () => {
+    const mid = window._currentMemberCardId;
+    const m = (members || []).find(x => x && x.id === mid);
+    if (!m) return;
+    const canvas = await window._buildMemberCardCanvas(mid);
+    if (!canvas) return;
+    const dataUrl = canvas.toDataURL('image/png');
+
+    // 스마트폰 호환: 생성된 이미지를 화면에도 표시해 길게 눌러 사진첩 저장 가능
+    const wrap = window.$('member-card-saved-img-wrap');
+    const imgEl = window.$('member-card-saved-img');
+    if (imgEl) imgEl.src = dataUrl;
+    if (wrap) wrap.classList.remove('hidden');
+
+    try {
+        const a = document.createElement('a');
+        a.download = `소나무회원카드_${m.name || '회원'}.png`;
+        a.href = dataUrl;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    } catch (e) {}
+
+    if (window.showToast) window.showToast('회원카드 이미지가 생성되었습니다. (모바일은 아래 이미지를 길게 눌러 저장)');
+};
+
+window.shareMemberCardImage = async () => {
+    const mid = window._currentMemberCardId;
+    const m = (members || []).find(x => x && x.id === mid);
+    if (!m) return;
+    const canvas = await window._buildMemberCardCanvas(mid);
+    if (!canvas) return;
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    const file = blob ? new File([blob], `소나무회원카드_${m.name || '회원'}.png`, { type: 'image/png' }) : null;
+
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+            await navigator.share({ title: `${m.name} 소나무 회원카드`, files: [file] });
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+    }
+    await window.saveMemberCardImage();
 };
 
 window.openMemberAvatarZoom = (memberId) => {

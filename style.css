@@ -1035,4 +1035,17 @@
         /* 년간결산 인쇄 시 세부내역 자동 펼침 출력 */
         @media print {
             .yearly-detail-row { display: table-row !important; }
+            body.printing-member-card * { visibility: hidden !important; }
+            body.printing-member-card #member-card-printable,
+            body.printing-member-card #member-card-printable * { visibility: visible !important; }
+            body.printing-member-card #member-card-printable {
+                position: fixed !important;
+                left: 50% !important;
+                top: 50% !important;
+                transform: translate(-50%, -50%) !important;
+                width: 96mm !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-shadow: none !important;
+            }
         }
