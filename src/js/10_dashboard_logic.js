@@ -269,12 +269,13 @@ window.renderDashboardMyFeeStatus = (curUser, curUid, td) => {
     let annualFlag = null;
     const monthStatus = {};
 
-    (finances || []).forEach(f => {
-        if (f.category !== 'income' || f.member !== mName) return;
+    (transactions || []).forEach(f => {
+        const txMember = String(f.name || f.member || '').trim();
+        if (f.category !== 'income' || txMember !== mName) return;
         const tYear = f.targetYear ? parseInt(f.targetYear, 10) : (f.date ? parseInt(String(f.date).slice(0, 4), 10) : 0);
         if (tYear !== curYear) return;
 
-        const sub = String(f.subType || '');
+        const sub = String(f.type || f.subType || '');
         if (sub.includes('총무년회비면제') || sub.includes('년회비+면제')) {
             annualFlag = 'E';
             return;
@@ -292,8 +293,8 @@ window.renderDashboardMyFeeStatus = (curUser, curUid, td) => {
         } else if (f.month) {
             const pm = parseInt(f.month, 10);
             if (pm >= 1 && pm <= 12) targetMonths = [pm];
-        } else if (f.description) {
-            const matches = String(f.description).match(/(\d{1,2})월/g);
+        } else if (f.note || f.description) {
+            const matches = String(f.note || f.description).match(/(\d{1,2})월/g);
             if (matches) targetMonths = matches.map(s => parseInt(s, 10)).filter(x => x >= 1 && x <= 12);
         }
         if (targetMonths.length === 0 && f.date) {
