@@ -16,7 +16,9 @@
         }
         .dark .sticky-col { background-color: #1e293b !important; border-right-color: #334155; }
         @media (max-width: 640px) { .sticky-col { min-width: 60px; } }
-        input, select, button, textarea { min-height: 44px; border-radius: 14px !important; outline: none; border: 1px solid #e2e8f0; background-color: #ffffff; transition: all 0.2s; font-size: 13px; }
+        input, select, textarea { min-height: 44px; border-radius: 14px; outline: none; border: 1px solid #e2e8f0; background-color: #ffffff; transition: all 0.2s; font-size: 15px; }
+        button { outline: none; transition: all 0.2s; }
+        .btn-touch { min-height: 44px; }
         input:focus, select:focus, textarea:focus { border-color: #18181b; box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.1); }
         html.dark input:focus, html.dark select:focus, html.dark textarea:focus { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2) !important; }
         .btn-touch:active { transform: scale(0.96); opacity: 0.8; } .btn-touch { transition: all 0.15s ease; cursor: pointer; }
@@ -950,7 +952,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 8px;
+            font-size: 10px;
             font-weight: 900;
             transition: all 0.2s;
             width: 100%;
@@ -978,7 +980,7 @@
         .fee-past-unpaid-badge {
             background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
             color: white;
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 900;
             padding: 4px 10px;
             border-radius: 999px;
