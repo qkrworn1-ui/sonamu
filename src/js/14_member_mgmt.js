@@ -1416,7 +1416,27 @@ window._buildMemberCardCanvas = async (memberId) => {
     ctx.fillStyle = isDark ? '#fb7185' : '#2563eb';
     ctx.fillText(`PASS ${memberNo}`, W - 68, 1360);
     ctx.textAlign = 'left';
+    window._lastMemberCardPhotoCorsBlocked = Boolean(m.photoUrl && !photoImg);
     return c;
+};
+
+window.toggleMemberCardCaptureMode = (enable) => {
+    const modal = window.$('member-card-modal');
+    if (!modal) return;
+    const header = modal.querySelector('.border-b');
+    const footer = modal.querySelector('.border-t');
+    const savedWrap = window.$('member-card-saved-img-wrap');
+    const tip = window.$('member-card-capture-tip');
+    if (enable) {
+        if (header) header.classList.add('hidden');
+        if (footer) footer.classList.add('hidden');
+        if (savedWrap) savedWrap.classList.add('hidden');
+        if (tip) tip.classList.remove('hidden');
+    } else {
+        if (header) header.classList.remove('hidden');
+        if (footer) footer.classList.remove('hidden');
+        if (tip) tip.classList.add('hidden');
+    }
 };
 
 window.saveMemberCardImage = async () => {
@@ -1427,10 +1447,15 @@ window.saveMemberCardImage = async () => {
     if (!canvas) return;
     const dataUrl = canvas.toDataURL('image/png');
 
-    // 스마트폰 호환: 생성된 이미지를 화면에도 표시해 길게 눌러 사진첩 저장 가능
     const wrap = window.$('member-card-saved-img-wrap');
     const imgEl = window.$('member-card-saved-img');
+    const msgEl = window.$('member-card-saved-msg');
     if (imgEl) imgEl.src = dataUrl;
+    if (msgEl) {
+        msgEl.innerHTML = window._lastMemberCardPhotoCorsBlocked
+            ? '⚠️ 서버 사진 보안(CORS) 제한으로 저장 이미지에는 이니셜이 표시됩니다.<br><button type="button" onclick="window.toggleMemberCardCaptureMode(true)" class="mt-1.5 inline-block px-3 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-black">📸 사진 포함 캡처용 화면 열기</button>'
+            : '📱 스마트폰에서는 아래 이미지를 길게 눌러 사진첩에 저장할 수 있습니다';
+    }
     if (wrap) wrap.classList.remove('hidden');
 
     try {
@@ -1442,7 +1467,11 @@ window.saveMemberCardImage = async () => {
         document.body.removeChild(a);
     } catch (e) {}
 
-    if (window.showToast) window.showToast('회원카드 이미지가 생성되었습니다. (모바일은 아래 이미지를 길게 눌러 저장)');
+    if (window.showToast) {
+        window.showToast(window._lastMemberCardPhotoCorsBlocked
+            ? '스토리지 CORS 제한으로 사진이 제외되었습니다. 인쇄/PDF 또는 캡처용 화면을 이용해 주세요.'
+            : '회원카드 이미지가 생성되었습니다.');
+    }
 };
 
 window.shareMemberCardImage = async () => {
