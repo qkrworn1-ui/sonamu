@@ -2111,6 +2111,10 @@ window._renderMemberUnpaidCardsHtml = (memberList) => {
             .sort((a, b) => b.amount - a.amount || a.catName.localeCompare(b.catName, 'ko'))
             .map(it => `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200">${window.escapeHtml(it.catName)}${it.amount > 0 ? ` ${it.amount.toLocaleString()}원` : ''}</span>`)
             .join('');
+        const canNotify = (typeof window.isFullAdmin === 'function' && window.isFullAdmin() && row.member?.id);
+        const notifyBtn = canNotify
+            ? `<button type="button" onclick="window.openSendUnpaidNoticeModal('${encodeURIComponent(row.member.id)}')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 text-[10px] font-black shrink-0 transition-colors">📩 알림 발송</button>`
+            : '';
         return `
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-800/70 border border-slate-200/80 dark:border-white/10 space-y-2">
             <div class="flex items-center justify-between gap-2">
@@ -2120,7 +2124,10 @@ window._renderMemberUnpaidCardsHtml = (memberList) => {
                     <span class="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">${window.escapeHtml(row.name)}</span>
                     ${roleBadge}
                 </div>
-                <span class="text-xs sm:text-sm font-black text-rose-600 dark:text-rose-400 shrink-0">${row.total > 0 ? `총 ${row.total.toLocaleString()}원` : `${row.items.length}건`}</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-xs sm:text-sm font-black text-rose-600 dark:text-rose-400">${row.total > 0 ? `총 ${row.total.toLocaleString()}원` : `${row.items.length}건`}</span>
+                    ${notifyBtn}
+                </div>
             </div>
             <div class="flex flex-wrap gap-1.5 pl-6">${itemBadges}</div>
         </div>`;
@@ -2754,5 +2761,189 @@ window.viewReceipt = (url) => {
         m.classList.remove('hidden'); 
         m.classList.add('flex'); 
         setTimeout(() => m.classList.add('opacity-100'), 10); 
+    }
+};
+
+// --- [미납 회원 메시지 발송 · 로그인 팝업 · 대시보드 자동 해제] ---
+window._getMemberCurrentUnpaidRow = (uid, name) => {
+    if (!uid || uid === 'master') return null;
+    const td = window.getTodayString ? window.getTodayString() : new Date().toISOString().slice(0, 10);
+    const curYr = td.slice(0, 4);
+    const summary = window._buildMemberAllUnpaidSummary ? window._buildMemberAllUnpaidSummary(curYr) : null;
+    if (!summary || !Array.isArray(summary.memberList)) return null;
+    const nm = String(name || '').trim();
+    return summary.memberList.find(r => (r.member?.id && r.member.id === uid) || (nm && r.name === nm)) || null;
+};
+
+window.openSendUnpaidNoticeModal = (encodedMemberId = '') => {
+    if (!window.isFullAdmin || !window.isFullAdmin()) return window.showAlert && window.showAlert('회장·감독·총무만 발송할 수 있습니다.');
+    const modal = window.$('unpaid-notice-send-modal');
+    const targetEl = window.$('unpaid-send-target-label');
+    const itemsEl = window.$('unpaid-send-items-preview');
+    const msgEl = window.$('unpaid-send-message');
+    if (!modal || !msgEl) return;
+
+    const td = window.getTodayString ? window.getTodayString() : new Date().toISOString().slice(0, 10);
+    const summary = window._buildMemberAllUnpaidSummary ? window._buildMemberAllUnpaidSummary(td.slice(0, 4)) : { memberList: [] };
+    const mid = encodedMemberId ? decodeURIComponent(encodedMemberId) : '';
+
+    if (mid) {
+        const row = (summary.memberList || []).find(r => r.member?.id === mid);
+        if (!row || !row.items.length) return window.showToast && window.showToast('해당 회원의 미납 내역이 없습니다.');
+        window._unpaidNoticeTargets = [row];
+        if (targetEl) targetEl.innerText = `${row.name} 회원 (총 ${row.total.toLocaleString()}원 · ${row.items.length}건)`;
+        if (itemsEl) {
+            itemsEl.innerHTML = row.items.map(it => `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-[10px] font-bold">${window.escapeHtml(it.catName)}${it.amount > 0 ? ` ${it.amount.toLocaleString()}원` : ''}</span>`).join('');
+        }
+        msgEl.value = `${row.name}님, 미납된 회비 및 행사비(총 ${row.total.toLocaleString()}원) 확인 후 구단 계좌로 입금 부탁드립니다.`;
+    } else {
+        const targets = (summary.memberList || []).filter(r => r.member?.id && r.items.length > 0);
+        if (!targets.length) return window.showToast && window.showToast('미납 내역이 있는 회원이 없습니다.');
+        window._unpaidNoticeTargets = targets;
+        if (targetEl) targetEl.innerText = `미납 전체 회원 ${targets.length}명 (총 ${summary.grandTotal.toLocaleString()}원)`;
+        if (itemsEl) itemsEl.innerHTML = `<span class="text-[11px] font-bold text-slate-500 dark:text-zinc-400">각 회원의 개별 미납 내역과 합계 금액이 자동으로 함께 표시됩니다.</span>`;
+        msgEl.value = `미납된 회비 및 행사비 내역을 확인하시고 구단 계좌로 입금 부탁드립니다.`;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) window.lucide.createIcons();
+};
+
+window.closeSendUnpaidNoticeModal = () => {
+    const modal = window.$('unpaid-notice-send-modal');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+};
+
+window.sendUnpaidNotice = async () => {
+    if (!window.isFullAdmin || !window.isFullAdmin()) return;
+    const targets = window._unpaidNoticeTargets || [];
+    const msgEl = window.$('unpaid-send-message');
+    const rawMsg = String(msgEl?.value || '').trim();
+    if (!targets.length) return;
+    if (!rawMsg) return window.showAlert && window.showAlert('발송할 메시지를 입력해주세요.');
+
+    if (typeof unpaidNotices === 'undefined' || !unpaidNotices) window.unpaidNotices = {};
+    const senderName = sessionStorage.getItem('sonamu_user_name') || '관리자';
+    const senderRole = sessionStorage.getItem('sonamu_user_role') || '';
+    const nowIso = new Date().toISOString();
+
+    targets.forEach(row => {
+        const uid = row.member?.id;
+        if (!uid) return;
+        unpaidNotices[uid] = {
+            id: `un_${Date.now()}_${uid}`,
+            memberId: uid,
+            memberName: row.name,
+            senderName,
+            senderRole: senderRole === 'master' ? '관리자' : senderRole,
+            message: rawMsg,
+            sentAt: nowIso,
+            readAt: null,
+            snoozeDate: null
+        };
+    });
+
+    window.closeSendUnpaidNoticeModal();
+    if (window.showToast) window.showToast(`${targets.length}명에게 미납 안내 메시지를 발송했습니다.`);
+    await window.saveData('finance', true);
+};
+
+window.renderDashboardMyUnpaidBanner = (curUser, curUid, td) => {
+    const banner = window.$('dashboard-my-unpaid-banner');
+    if (!banner) return;
+
+    const mRole = curUser?.role || '';
+    if (!curUid || curUid === 'master' || ['파트너', '준회원', '초청선수'].includes(mRole)) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+    }
+
+    const myRow = window._getMemberCurrentUnpaidRow(curUid, curUser?.name);
+    // 해당 회원의 미납내역이 없으면 대시보드에서 자동으로 사라짐
+    if (!myRow || !myRow.items || myRow.items.length === 0) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+    }
+
+    const notice = (typeof unpaidNotices !== 'undefined' && unpaidNotices) ? unpaidNotices[curUid] : null;
+    const noticeHtml = (notice && notice.message)
+        ? `<div class="p-2.5 rounded-xl bg-amber-50/90 dark:bg-black/40 border border-amber-200 dark:border-amber-500/30 text-[11px] font-bold text-amber-900 dark:text-amber-200 leading-snug">📩 [${window.escapeHtml(notice.senderRole || '')} ${window.escapeHtml(notice.senderName || '')}] ${window.escapeHtml(notice.message)}</div>`
+        : '';
+    const badgesHtml = myRow.items
+        .slice().sort((a, b) => b.amount - a.amount)
+        .map(it => `<span class="px-2 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-rose-200/80 dark:border-white/10 text-[10px] font-bold text-slate-700 dark:text-zinc-200">${window.escapeHtml(it.catName)}${it.amount > 0 ? ` ${it.amount.toLocaleString()}원` : ''}</span>`)
+        .join('');
+
+    banner.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white">미납 ${myRow.items.length}건</span>
+                <span class="text-xs font-black text-rose-900 dark:text-white">미납 내역 확인</span>
+            </div>
+            <span class="text-sm font-black text-rose-600 dark:text-rose-400">${myRow.total > 0 ? `${myRow.total.toLocaleString()}원` : `${myRow.items.length}건`}</span>
+        </div>
+        ${noticeHtml}
+        <div class="flex flex-wrap gap-1.5">${badgesHtml}</div>
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button type="button" onclick="window.copyClubAccount()" class="py-2 rounded-xl bg-white dark:bg-zinc-800 border border-slate-200 dark:border-white/10 text-[11px] font-black text-indigo-600 dark:text-indigo-300">계좌 복사</button>
+            <button type="button" onclick="window.showTab('finance'); if(window.switchFinanceTab) window.switchFinanceTab('status');" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-[11px] font-black text-white">납부현황 자세히 →</button>
+        </div>
+    `;
+    banner.classList.remove('hidden');
+};
+
+window.checkUnpaidNoticePopup = () => {
+    const uid = sessionStorage.getItem('sonamu_user_id');
+    const modal = window.$('unpaid-notice-popup');
+    if (!uid || uid === 'master' || !modal) return;
+
+    const notice = (typeof unpaidNotices !== 'undefined' && unpaidNotices) ? unpaidNotices[uid] : null;
+    const uName = sessionStorage.getItem('sonamu_user_name') || '';
+    const myRow = window._getMemberCurrentUnpaidRow(uid, uName);
+
+    // 미납내역이 없으면 팝업도 자동으로 표시하지 않고 닫음
+    if (!notice || !myRow || !myRow.items || myRow.items.length === 0) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        return;
+    }
+
+    const td = window.getTodayString ? window.getTodayString() : new Date().toISOString().slice(0, 10);
+    if (notice.readAt || notice.snoozeDate === td || window._unpaidPopupDismissedSession) return;
+
+    const senderEl = window.$('unpaid-popup-sender');
+    const msgEl = window.$('unpaid-popup-message');
+    const totalEl = window.$('unpaid-popup-total');
+    const itemsEl = window.$('unpaid-popup-items');
+
+    if (senderEl) senderEl.innerText = `${notice.senderRole || ''} ${notice.senderName || '임원진'}님 안내`;
+    if (msgEl) msgEl.innerText = notice.message || '미납 회비 내역을 확인해 주세요.';
+    if (totalEl) totalEl.innerText = myRow.total > 0 ? `총 ${myRow.total.toLocaleString()}원` : `${myRow.items.length}건`;
+    if (itemsEl) {
+        itemsEl.innerHTML = myRow.items
+            .slice().sort((a, b) => b.amount - a.amount)
+            .map(it => `<span class="px-2 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-[11px] font-bold text-slate-700 dark:text-zinc-200">${window.escapeHtml(it.catName)}${it.amount > 0 ? ` <b class="text-rose-600 dark:text-rose-400">${it.amount.toLocaleString()}원</b>` : ''}</span>`)
+            .join('');
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.lucide) window.lucide.createIcons();
+};
+
+window.dismissUnpaidNoticePopup = async (mode = 'read') => {
+    const uid = sessionStorage.getItem('sonamu_user_id');
+    const modal = window.$('unpaid-notice-popup');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    window._unpaidPopupDismissedSession = true;
+
+    if (uid && typeof unpaidNotices !== 'undefined' && unpaidNotices && unpaidNotices[uid]) {
+        const td = window.getTodayString ? window.getTodayString() : new Date().toISOString().slice(0, 10);
+        if (mode === 'snooze') unpaidNotices[uid].snoozeDate = td;
+        else unpaidNotices[uid].readAt = new Date().toISOString();
+        if (typeof window.saveData === 'function') await window.saveData('finance', true);
     }
 };

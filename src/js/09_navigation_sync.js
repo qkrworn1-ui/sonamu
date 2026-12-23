@@ -476,12 +476,16 @@ window.startCloudSync = async () => {
                 reportAgendas=d.reportAgendas||{}; 
                 reportExcludedUnpaid=d.reportExcludedUnpaid||{};
                 reportCategoryFees=d.reportCategoryFees||{};
+                unpaidNotices=d.unpaidNotices||{};
                 window._syncPostProcess('finance', d, 'sonamu_cached_finance', transactions);
             } else { 
-                transactions=[]; deletedTransactions=[]; specialDues=[]; reportNotes={}; reportAgendas={}; reportExcludedUnpaid={}; reportCategoryFees={}; dbSizes.finance=0; 
+                transactions=[]; deletedTransactions=[]; specialDues=[]; reportNotes={}; reportAgendas={}; reportExcludedUnpaid={}; reportCategoryFees={}; unpaidNotices={}; dbSizes.finance=0; 
             } 
             checkInitComplete('finance'); 
-            if(document.documentElement.classList.contains('app-loaded')) window.scheduleUpdateUI(); 
+            if(document.documentElement.classList.contains('app-loaded')) {
+                window.scheduleUpdateUI();
+                if (typeof window.checkUnpaidNoticePopup === 'function') window.checkUnpaidNoticePopup();
+            } 
         }, err => handleSyncError("docFinance", err)));
         window._cloudUnsubs.push(docSports.onSnapshot(async snap => {
             if (isOfflineEmpty(snap)) return;

@@ -546,7 +546,7 @@ window.downloadBackup = () => {
         try {
             const backupData = { 
                 doc_members: { members, deletedMembers },
-                doc_finance: { transactions, deletedTransactions, specialDues, reportNotes, reportAgendas: (typeof reportAgendas !== 'undefined' ? reportAgendas : {}), reportExcludedUnpaid: (typeof reportExcludedUnpaid !== 'undefined' ? reportExcludedUnpaid : {}), reportCategoryFees: (typeof reportCategoryFees !== 'undefined' ? reportCategoryFees : {}) },
+                doc_finance: { transactions, deletedTransactions, specialDues, reportNotes, reportAgendas: (typeof reportAgendas !== 'undefined' ? reportAgendas : {}), reportExcludedUnpaid: (typeof reportExcludedUnpaid !== 'undefined' ? reportExcludedUnpaid : {}), reportCategoryFees: (typeof reportCategoryFees !== 'undefined' ? reportCategoryFees : {}), unpaidNotices: (typeof unpaidNotices !== 'undefined' ? unpaidNotices : {}) },
                 doc_sports: { teamEvents },
                 doc_board: { posts },
                 doc_gallery: { galleryPhotos: galleryPhotos||[] },
@@ -932,6 +932,7 @@ window.saveData = async (type = 'all', msg = false, force = false, forceData = n
                     reportAgendas: { ...(curD.reportAgendas || {}), ...(typeof reportAgendas !== 'undefined' ? reportAgendas : {}) },
                     reportExcludedUnpaid: { ...(curD.reportExcludedUnpaid || {}), ...(typeof reportExcludedUnpaid !== 'undefined' ? reportExcludedUnpaid : {}) },
                     reportCategoryFees: { ...(curD.reportCategoryFees || {}), ...(typeof reportCategoryFees !== 'undefined' ? reportCategoryFees : {}) },
+                    unpaidNotices: { ...(curD.unpaidNotices || {}), ...(typeof unpaidNotices !== 'undefined' ? unpaidNotices : {}) },
                     updatedAt: ts 
                 };
                 tx.set(docFinance, updateD, { merge: true });

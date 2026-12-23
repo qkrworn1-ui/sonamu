@@ -236,10 +236,12 @@ window.renderDashboardMyFeeStatus = (curUser, curUid, td) => {
     const mRole = curUser?.role || '';
     if (!curUid || curUid === 'master' || ['파트너', '준회원', '초청선수'].includes(mRole)) {
         wrap.classList.add('hidden');
+        if (typeof window.renderDashboardMyUnpaidBanner === 'function') window.renderDashboardMyUnpaidBanner(curUser, curUid, td);
         return;
     }
 
     wrap.classList.remove('hidden');
+    if (typeof window.renderDashboardMyUnpaidBanner === 'function') window.renderDashboardMyUnpaidBanner(curUser, curUid, td);
     const setBadge = (text, tone, desc) => {
         const tones = {
             emerald: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30',
