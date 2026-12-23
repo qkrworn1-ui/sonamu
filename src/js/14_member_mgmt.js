@@ -1224,17 +1224,41 @@ window.printMemberCard = () => {
     }, 50);
 };
 
-window._loadImageSafeForCanvas = (src) => new Promise((resolve) => {
-    if (!src) return resolve(null);
-    let done = false;
-    const finish = (res) => { if (!done) { done = true; resolve(res); } };
-    const timer = setTimeout(() => finish(null), 1500);
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => { clearTimeout(timer); finish(img); };
-    img.onerror = () => { clearTimeout(timer); finish(null); };
-    img.src = src;
-});
+window._loadImageSafeForCanvas = async (src) => {
+    if (!src) return null;
+    const loadImg = (url, useCors) => new Promise((resolve) => {
+        let done = false;
+        const finish = (res) => { if (!done) { done = true; resolve(res); } };
+        const timer = setTimeout(() => finish(null), 3500);
+        const img = new Image();
+        if (useCors) img.crossOrigin = 'anonymous';
+        img.onload = () => { clearTimeout(timer); finish(img); };
+        img.onerror = () => { clearTimeout(timer); finish(null); };
+        img.src = url;
+    });
+
+    if (src.startsWith('data:') || src.startsWith('blob:') || !/^https?:/i.test(src)) {
+        return await loadImg(src, false);
+    }
+
+    // 브라우저 <img> 비-CORS 캐시 충돌 우회를 위해 fetch(no-store) -> Blob URL 우선 시도
+    try {
+        const res = await fetch(src, { mode: 'cors', cache: 'no-store' });
+        if (res.ok) {
+            const blob = await res.blob();
+            const objUrl = URL.createObjectURL(blob);
+            const img = await loadImg(objUrl, false);
+            if (img) {
+                img._revokeObjUrl = () => { try { URL.revokeObjectURL(objUrl); } catch (e) {} };
+                return img;
+            }
+            URL.revokeObjectURL(objUrl);
+        }
+    } catch (e) {}
+
+    const sep = src.includes('?') ? '&' : '?';
+    return await loadImg(`${src}${sep}_cb=${Date.now()}`, true);
+};
 
 window._buildMemberCardCanvas = async (memberId) => {
     const m = (members || []).find(x => x && x.id === memberId);
@@ -1331,9 +1355,20 @@ window._buildMemberCardCanvas = async (memberId) => {
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
     if (photoImg) {
-        const scale = Math.max((r * 2) / photoImg.width, (r * 2) / photoImg.height);
-        const dw = photoImg.width * scale, dh = photoImg.height * scale;
-        ctx.drawImage(photoImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        if (m.photoCrop && typeof m.photoCrop.w === 'number') {
+            const cr = m.photoCrop;
+            const d = r * 2;
+            const dw = d * (cr.w / 100);
+            const dh = d * (cr.h / 100);
+            const dx = (cx - r) + d * (cr.l / 100);
+            const dy = (cy - r) + d * (cr.t / 100);
+            ctx.drawImage(photoImg, dx, dy, dw, dh);
+        } else {
+            const scale = Math.max((r * 2) / photoImg.width, (r * 2) / photoImg.height);
+            const dw = photoImg.width * scale, dh = photoImg.height * scale;
+            ctx.drawImage(photoImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        }
+        if (photoImg._revokeObjUrl) photoImg._revokeObjUrl();
     } else {
         ctx.fillStyle = isDark ? '#27272a' : '#e2e8f0';
         ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
