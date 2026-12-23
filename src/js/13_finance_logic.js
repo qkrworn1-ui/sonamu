@@ -1178,11 +1178,8 @@ window.renderReport = () => {
                 const hasThisYearTarget = (catItems[c] || []).some(it => !it.yearTag);
                 const unpaidInfo = (hasThisYearTarget && window._calcReportCategoryUnpaid) ? window._calcReportCategoryUnpaid(c, targetPeriod) : { skip: true };
                 const unitFee = (!unpaidInfo.skip && window._inferCategoryUnitAmount) ? window._inferCategoryUnitAmount(c, targetPeriod) : 0;
-                const feeLabel = unitFee > 0 ? `기본 ${unitFee.toLocaleString()}원` : '기본금 입력';
-                const feeTagHtml = !unpaidInfo.skip
-                    ? (window.isFinanceAdmin && window.isFinanceAdmin()
-                        ? `<button type="button" onclick="event.stopPropagation(); window.openReportFeeModal('${targetPeriod}', '${encodeURIComponent(c)}')" title="기본 참가비 수정" class="print:hidden text-[10px] font-black bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-md transition-colors">${feeLabel}</button>`
-                        : (unitFee > 0 ? `<span class="print:hidden text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded-md">${feeLabel}</span>` : ''))
+                const feeTagHtml = (!unpaidInfo.skip && unitFee > 0)
+                    ? `<span class="print:hidden text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded-md">기본 ${unitFee.toLocaleString()}원</span>`
                     : '';
                 const unpaidBtnHtml = unpaidInfo.skip
                     ? ''
